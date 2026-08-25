@@ -438,7 +438,7 @@ def _compute_economia_indexed(range_start):
         period = _get_period(hour)
 
         # Full indexed rate: PH = mult × [(OMIE + other) × (1 + losses) + FE + margin] + PTD + CA
-        inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+        inner = (omie_price + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin
         indexed_rate = cf_mult * inner + peajes[period] + cargos[period]
 
         # Import cost at indexed rate
@@ -559,7 +559,7 @@ def _get_daily_cost_percentiles():
         hour_cost = 0.0
         if imp_kwh > 0:
             calibrated_kwh = imp_kwh * cal_overall
-            inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+            inner = (omie_price + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin
             rate = cf_mult * inner + peajes[period] + cargos[period]
             hour_cost += calibrated_kwh * rate
 
@@ -787,7 +787,11 @@ def get_economia():
 
 _SOLAR_LAT = 42.12
 _SOLAR_LON = 3.13
-_SOLAR_KWP = 65.0   # PIKO 15 (15 kWp) + PIKO CI 50 (50 kWp)
+# DC array size, NOT inverter AC rating. The two differ per inverter (44 kWp of
+# panels on the 50 kW CI 50, 18 kWp on the 15 kW PIKO 15), and every
+# irradiance→power scaling below wants the DC figure. Kept in sync with
+# pricing.json solar_forecast.arrays / investment.system_kwp (62).
+_SOLAR_KWP = 62.0   # PIKO 15 (18 kWp) + PIKO CI 50 (44 kWp)
 _SOLAR_TILT = 30
 _SOLAR_AZIMUTH = 0   # 0 = south in Open-Meteo convention
 
@@ -1002,9 +1006,37 @@ def _online_solar_kwp(threshold_w=100.0):
     Falls back to full nameplate (_SOLAR_KWP) if the query returns nothing
     (e.g. a fresh start with no daytime data yet) so the forecast is never
     flattened to zero.
+
+    Sizes come from the per-array DC kWp in pricing.json, NOT from
+    _INVERTER_RATED_W: those are inverter AC ratings (15 kW / 50 kW) and the
+    arrays behind them are 18 and 44 kWp. Scaling irradiance by the AC rating
+    put the online baseline 13.6% high whenever only the CI 50 was reporting,
+    which is exactly the state a PIKO 15 comms outage leaves us in — the plant
+    then reads as permanently underperforming against its own forecast.
     """
-    online_w = sum(_INVERTER_RATED_W[t] for t in _online_inverter_tags(threshold_w))
-    return online_w / 1000.0 if online_w > 0 else _SOLAR_KWP
+    kwp_by_tag = _array_kwp_by_inverter()
+    online = sum(kwp_by_tag.get(t, 0.0) for t in _online_inverter_tags(threshold_w))
+    return online if online > 0 else _SOLAR_KWP
+
+
+def _array_kwp_by_inverter():
+    """{inverter_tag: DC kWp} from the configured v2 arrays.
+
+    Falls back to splitting the plant by inverter AC rating when the config has
+    no per-array geometry, which is the best available proxy for a legacy
+    single-plane setup.
+    """
+    cfg = _load_solar_config()
+    arrays = cfg.get("arrays") if cfg.get("model") == "v2" else None
+    kwp = {}
+    for a in (arrays or []):
+        tag, size = a.get("inverter"), a.get("kwp")
+        if tag and size:
+            kwp[tag] = kwp.get(tag, 0.0) + float(size)
+    if kwp:
+        return kwp
+    rated_total = sum(_INVERTER_RATED_W.values()) or 1
+    return {t: _SOLAR_KWP * w / rated_total for t, w in _INVERTER_RATED_W.items()}
 
 
 def _online_inverter_tags(threshold_w=100.0):
@@ -1374,19 +1406,49 @@ def _offline_array_forecast(offline_tags):
     # saw. Without this the estimate runs high on any day cloudier than the
     # forecast, and it inflates consumption rather than merely being vague.
     factors, median_factor = _sky_factors(cfg, is_v2, arrays, offline_tags)
-    if median_factor is not None:
-        merged = {t: w * factors.get(t, median_factor) for t, w in merged.items()}
-        _log.info("Offline-array forecast calibrated: median sky factor %.2f "
-                  "(%d unconstrained slots)", median_factor, len(factors))
-    else:
-        _log.warning("Offline-array forecast NOT calibrated: no unconstrained "
-                     "reference slots today — estimate may run high")
+    if median_factor is None:
+        # No slot today had the plant importing, so nothing anchors the model to
+        # reality. That is not a rare edge case: it is precisely what an idle
+        # plant under the zero-export limiter looks like (grid pinned at ~0 W
+        # all day), and there the modelled *potential* has no bearing on what
+        # the throttled array actually made — on 2026-08-15 it offered 8.1 kW
+        # for a plant whose visible half was clamped to 7% of nameplate.
+        # Publishing that as consumption invents load that never existed, so
+        # return nothing and let the caller show "no disponible" instead. The
+        # same rule the measured path already follows: unknown is not zero.
+        _log.warning("Offline-array forecast SUPPRESSED: no unconstrained "
+                     "reference slots today — cannot calibrate, so consumption "
+                     "is reported unavailable rather than modelled high")
+        return {}
+    merged = {t: w * factors.get(t, median_factor) for t, w in merged.items()}
+    _log.info("Offline-array forecast calibrated: median sky factor %.2f "
+              "(%d unconstrained slots)", median_factor, len(factors))
 
     # Only cache a real result, so a fetch failure retries instead of pinning an
     # empty curve for an hour.
     if merged:
         cache.update({"data": merged, "fetched": now, "tags": key})
     return merged
+
+
+def _offline_curve_kwh(curve, when):
+    """Energy (kWh) the modelled offline arrays made from midnight up to `when`.
+
+    The grid is 15-min average power in W, keyed by Europe/Madrid local time, so
+    each elapsed slot contributes w * 0.25 / 1000. Slots the model omits are
+    night (zero irradiance), which contribute nothing anyway.
+
+    Returns None when there is no curve — same contract as _forecast_w_at, so a
+    suppressed (uncalibrated) estimate propagates as "unknown" instead of
+    silently adding zero and understating the day.
+    """
+    if not curve:
+        return None
+    day = when.strftime("%Y-%m-%d")
+    cutoff = when.strftime("%Y-%m-%dT%H:%M")
+    wh = sum(w for t, w in curve.items()
+             if t.startswith(day) and t <= cutoff)
+    return wh * 0.25 / 1000.0
 
 
 def _forecast_w_at(curve, when):
@@ -1652,30 +1714,45 @@ def get_energia():
             consumption_estimated = True
 
     # Today's energy for self-consumption rate and consumption breakdown
-    gen_today = _generation_kwh(today)
+    gen_today_measured = _generation_kwh(today)
     export_today = _export_kwh(today)
     import_today = _import_kwh(today)
-    self_consumption_today = max(gen_today - export_today, 0.0)
-    consumption_today = self_consumption_today + import_today
-    if gen_today > 0:
-        self_consumption_rate = round((self_consumption_today / gen_today) * 100, 1)
-    else:
-        self_consumption_rate = 0.0
-    # Consumption origin breakdown (% from PV vs grid)
-    if consumption_today > 0:
-        from_pv_pct = round((self_consumption_today / consumption_today) * 100, 1)
-        from_grid_pct = round((import_today / consumption_today) * 100, 1)
-    else:
-        from_pv_pct = 0.0
-        from_grid_pct = 0.0
 
-    # These all divide by generation, so a missing inverter drags every one of
-    # them toward "the plant is barely contributing" (3.6% from PV on a sunny
-    # August morning). Withhold them rather than understate the plant.
+    # Apply the SAME correction the instantaneous consumption_w gets. Before
+    # this, the two disagreed by the whole missing array: consumption_w filled a
+    # silent inverter's gap from the model while the day's totals just dropped
+    # it, so one card on the screen said 11.6 kW right now and the one next to
+    # it implied a 2.2 kW daily average. Either every today-figure carries the
+    # correction or none of them is published.
+    gen_today = gen_today_measured
+    today_estimated = False
     if offline:
-        self_consumption_rate = None
-        from_pv_pct = None
-        from_grid_pct = None
+        missing_kwh = _offline_curve_kwh(offline_curve, _cet_now())
+        if missing_kwh is None:
+            gen_today = None          # uncalibrated — see _offline_array_forecast
+        else:
+            gen_today += missing_kwh
+            today_estimated = True
+
+    if gen_today is None:
+        # Every figure below divides by or sums into generation, so none of them
+        # can be stated. Withhold rather than understate the plant.
+        self_consumption_today = consumption_today = None
+        self_consumption_rate = from_pv_pct = from_grid_pct = None
+    else:
+        self_consumption_today = max(gen_today - export_today, 0.0)
+        consumption_today = self_consumption_today + import_today
+        if gen_today > 0:
+            self_consumption_rate = round((self_consumption_today / gen_today) * 100, 1)
+        else:
+            self_consumption_rate = 0.0
+        # Consumption origin breakdown (% from PV vs grid)
+        if consumption_today > 0:
+            from_pv_pct = round((self_consumption_today / consumption_today) * 100, 1)
+            from_grid_pct = round((import_today / consumption_today) * 100, 1)
+        else:
+            from_pv_pct = 0.0
+            from_grid_pct = 0.0
 
     # Power curve — generation and grid from DB, consumption computed
     generation = _records_xy(f'''
@@ -1816,9 +1893,16 @@ def get_energia():
         "offline_inverters": [_INVERTER_LABEL.get(t, t) for t in offline],
         "grid_flow_w": round(grid_flow_w, 0),
         "self_consumption_rate": self_consumption_rate,
-        "yield_today_kwh": round(gen_today, 1),
-        "consumption_today_kwh": round(consumption_today, 1),
-        "from_pv_kwh": round(self_consumption_today, 1),
+        # Generation as MEASURED, always — this is what the inverters actually
+        # reported and it must stay comparable with the historic series.
+        "yield_today_kwh": round(gen_today_measured, 1),
+        # ...while the derived figures below use the model-corrected generation,
+        # flagged by today_estimated so the UI can mark them "~" rather than
+        # passing a modelled inverter off as metered.
+        "yield_today_est_kwh": None if gen_today is None else round(gen_today, 1),
+        "today_estimated": today_estimated,
+        "consumption_today_kwh": None if consumption_today is None else round(consumption_today, 1),
+        "from_pv_kwh": None if self_consumption_today is None else round(self_consumption_today, 1),
         "from_grid_kwh": round(import_today, 1),
         "from_pv_pct": from_pv_pct,
         "from_grid_pct": from_grid_pct,
@@ -1888,7 +1972,7 @@ def _compute_weighted_costs(omie_hours, import_hours, tariff):
         omie_price = omie_by_hour.get(hour, 0.0)
         imp_kwh = import_by_hour.get(hour, 0.0)
         period = _get_period(hour)
-        inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+        inner = (omie_price + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin
         real_indexed = cf_mult * inner + peajes[period] + cargos[period]
 
         indexed_hourly.append({
@@ -1936,7 +2020,7 @@ def get_mercat_omie():
     cf_other = cf.get("other_costs_eur_kwh", 0.0)
     cf_losses = cf.get("loss_coefficient", 0.0)
     cf_fe = cf.get("efficiency_fund_eur_kwh", 0.0)
-    _inner = (omie_eur_kwh + _resolve_cf_other(cf, current_period)) * (1 + cf_losses) + cf_fe + tariff["margin"]
+    _inner = (omie_eur_kwh + _resolve_cf_other(cf, current_period, now)) * (1 + cf_losses) + cf_fe + tariff["margin"]
     current_indexed_real = (
         cf_mult * _inner
         + tariff["peajes"][current_period]
@@ -2370,7 +2454,7 @@ def _compute_scenario_costs_month():
             result["energy_iber"] += imp_kwh * iber_rates.get(period, 0.153962)
             result["energy_hola"] += imp_kwh * hola_rates.get(period, 0.14)
             result["energy_sper"] += imp_kwh * sper_rates.get(period, 0.13)
-            inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + idx_margin
+            inner = (omie_price + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + idx_margin
             ph = cf_mult * inner + peajes[period] + cargos[period]
             result["energy_sidx"] += imp_kwh * ph
             result["total_import"] += imp_kwh
@@ -2711,7 +2795,7 @@ def get_historic_data(time_range="30d"):
     indexed_hourly = []
     for t_cet, omie_price in omie_hourly_raw:
         period = _get_period(t_cet)
-        inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + tariff["margin"]
+        inner = (omie_price + _resolve_cf_other(cf, period, t_cet)) * (1 + cf_losses) + cf_fe + tariff["margin"]
         full_rate = cf_mult * inner + tariff["peajes"][period] + tariff["cargos"][period]
         indexed_hourly.append((t_cet, full_rate))
 
@@ -2883,12 +2967,23 @@ def _get_lost_production():
 
     Returns dict with lost_today_kwh, lost_month_kwh, lost_today_eur, lost_month_eur.
     Uses OMIE average price for EUR estimation (more accurate than flat injection price).
+
+    Both baselines are sized to the *online* plant. get_solar_forecast() already
+    drops a silent inverter's plane, so the monthly figure has to match it: with
+    the full 62 kWp on one side and CI-50-only generation on the other, a comms
+    outage booked the whole missing array as "lost energy" every day it stayed
+    down — roughly double the real shortfall. A silent inverter usually costs
+    data, not production.
     """
     forecast = get_solar_forecast()
     bucket = INFLUXDB_BUCKET
     now = _cet_now()
-    today_start = now.strftime("%Y-%m-%dT00:00:00+01:00")
-    month_start = now.replace(day=1).strftime("%Y-%m-%dT00:00:00+01:00")
+    # Offsets must follow DST, not a hardcoded +01:00 — under CEST that pulled
+    # the window an hour into the previous day/month.
+    today_start = now.replace(hour=0, minute=0, second=0,
+                              microsecond=0).isoformat()
+    month_start = now.replace(day=1, hour=0, minute=0, second=0,
+                              microsecond=0).isoformat()
 
     # Actual generation today
     gen_today = _scalar(f'''
@@ -2922,7 +3017,7 @@ def _get_lost_production():
     # Estimate monthly potential using seasonal model
     month_factor = _SOLAR_MONTH_FACTOR.get(now.month, 1.0)
     days_elapsed = now.day
-    daily_potential = 1500.0 * _SOLAR_KWP / 365.0 * month_factor
+    daily_potential = 1500.0 * _online_solar_kwp() / 365.0 * month_factor
     forecast_month_kwh = daily_potential * days_elapsed
 
     lost_today = max(forecast_today_kwh - gen_today, 0.0)
@@ -3286,7 +3381,7 @@ def get_amortitzacio_data():
         self_cons_kwh = max(gen_kwh - exp_kwh, 0.0)
         period = _get_period(hour)
 
-        inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+        inner = (omie_price + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin
         indexed_rate = cf_mult * inner + peajes[period] + cargos[period]
         iber_rate = iber_rates.get(period, 0.154)
 
@@ -3324,7 +3419,7 @@ def get_amortitzacio_data():
         imp_kwh = import_by_h.get(hour, 0.0)
         exp_kwh = export_by_h.get(hour, 0.0)
         period = _get_period(hour)
-        inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+        inner = (omie_price + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin
         indexed_rate = cf_mult * inner + peajes[period] + cargos[period]
         if imp_kwh > 0:
             monthly_import_cost_idx[month_key] += imp_kwh * indexed_rate
@@ -3464,7 +3559,7 @@ def get_amortitzacio_data():
     }
 
 
-def _resolve_cf_other(cf, period):
+def _resolve_cf_other(cf, period, when=None):
     """Return the contract-formula 'other costs' (€/kWh) for a tariff period.
 
     'Other costs' (Pc+Sc+Dsv+GdO+POsOm: profile, balancing, deviation, GdO,
@@ -3475,9 +3570,45 @@ def _resolve_cf_other(cf, period):
     pricing.energy.contract_formula.other_costs_eur_kwh_by_period; periods not
     listed (e.g. winter P1/P2/P3, no ground-truth yet) fall back to the scalar
     other_costs_eur_kwh.
+
+    A period's value may also be a {"summer": x, "winter": y} dict: "other
+    costs" are seasonal as well as period-dependent (P2 fitted at 0.060458 on
+    full-month March 2026 but 0.015609 on full-month July 2026 — a 4x swing,
+    invoices FE2600446427 / FE2600901717). Pass `when` (a datetime, or a month
+    number) so the right half of the year is charged; Apr-Sep is summer.
+
+    Resolution order: other_costs_eur_kwh_by_month["YYYY-MM"][period] (fitted on
+    that month's own invoice) -> by_period[period] (scalar or season dict, used
+    for months with no invoice yet, i.e. predictions) -> the global scalar.
     """
+    # Most specific first: a value fitted on THIS calendar month's own invoice.
+    # "Other costs" bundles market adjustment components that drift month to
+    # month (P6 ran 0.0428 in March down to 0.0223 in June on full-month official
+    # data), so a per-month fit is the only thing that reproduces a past bill.
+    month_key = None
+    y = getattr(when, "year", None)
+    m = getattr(when, "month", None)
+    if y and m:
+        month_key = f"{y:04d}-{m:02d}"
+    if month_key:
+        bm = (cf.get("other_costs_eur_kwh_by_month") or {}).get(month_key) or {}
+        mv = bm.get(period)
+        if mv is not None:
+            return mv
+
     by_p = cf.get("other_costs_eur_kwh_by_period") or {}
     v = by_p.get(period)
+    if isinstance(v, dict):
+        # Season-split value. `when` may be a datetime or a month number; without
+        # it we cannot pick a season, so fall through to the scalar rather than
+        # silently charging the wrong half of the year.
+        month = getattr(when, "month", when)
+        if isinstance(month, int) and 1 <= month <= 12:
+            season = "summer" if 4 <= month <= 9 else "winter"
+            sv = v.get(season)
+            if sv is not None:
+                return sv
+        return cf.get("other_costs_eur_kwh", 0.0)
     if v is not None:
         return v
     return cf.get("other_costs_eur_kwh", 0.0)
@@ -3506,6 +3637,70 @@ def _iee_reduced_rate_for_period(period_start, period_end, pricing):
         if ws <= period_start.date() and period_end.date() <= we:
             return w.get("rate_eur_kwh", 0.001)
     return None
+
+
+def get_pla_hivern_data():
+    """Live inputs for the winter-plan page.
+
+    Everything else on that page is a fixed conclusion from the August 2026
+    analysis; the only thing that genuinely moves is which market regime we are
+    in, so that is all this computes.
+    """
+    from datetime import date
+    pricing = _load_pricing()
+    out = {}
+
+    def _omie_mean(days):
+        recs = _hourly_records(f'''
+            from(bucket: "{INFLUXDB_BUCKET}")
+              |> range(start: -{days}d)
+              |> filter(fn: (r) => r._measurement == "omie_prices")
+              |> filter(fn: (r) => r._field == "price_eur_kwh")
+        ''')
+        if not recs:
+            return None
+        return sum(v for _, v in recs) / len(recs) * 1000.0
+
+    out["omie_7d"] = _omie_mean(7)
+    out["omie_30d"] = _omie_mean(30)
+
+    # Regime bands come straight from the scenarios the analysis was run on:
+    # ~18 EUR/MWh was the pre-shock February market, ~57 the OMIP Q1-27 forward,
+    # ~129 the August gas-set spot.
+    ref = out["omie_30d"] or 0
+    if ref >= 95:
+        out["regim"] = {"clau": "xoc", "nom": "Xoc persistent",
+                        "nota": "El gas marca preu gairebé totes les hores."}
+    elif ref >= 45:
+        out["regim"] = {"clau": "mercat", "nom": "Cap al forward",
+                        "nota": "A prop del que descompten els futurs OMIP."}
+    else:
+        out["regim"] = {"clau": "revertit", "nom": "Revertit",
+                        "nota": "Nivells pre-xoc: torna a compensar la matinada."}
+
+    cp = pricing.get("contracted_power_kw", {})
+    out["potencia"] = {"P1": cp.get("P1"), "P2": cp.get("P2"), "P6": cp.get("P6")}
+    out["potencia_ok"] = (cp.get("P1") or 0) >= 56  # 68 kW gross measured; 60 kW is the sizing target
+
+    try:
+        from invoice import list_invoices
+        soms = [i for i in list_invoices() if i.get("supplier") == "som_energia"]
+        if soms:
+            last = soms[-1]
+            out["ultima_factura"] = {
+                "periode": f"{last.get('billing_start')} - {last.get('billing_end')}",
+                "kwh": last.get("total_consumption_kwh"),
+                "total": last.get("total"),
+                "eur_kwh": round(last["energy_cost"] / last["total_consumption_kwh"], 4)
+                if last.get("energy_cost") and last.get("total_consumption_kwh") else None,
+            }
+    except Exception:
+        _log.exception("pla hivern: could not read invoices")
+
+    today = date.today()
+    nov = date(today.year if today.month < 11 else today.year + 1, 11, 1)
+    out["dies_fins_novembre"] = (nov - today).days
+    return out
 
 
 def reconstruct_indexed_bill(start_date_str, end_date_str, apply_calibration=True):
@@ -3635,7 +3830,7 @@ def reconstruct_indexed_bill(start_date_str, end_date_str, apply_calibration=Tru
                 else:
                     imp_kwh *= cal_overall
 
-        inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+        inner = (omie_price + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin
         indexed_rate = cf_mult * inner + peajes[period] + cargos[period]
 
         if imp_kwh > 0:
@@ -3663,7 +3858,7 @@ def reconstruct_indexed_bill(start_date_str, end_date_str, apply_calibration=Tru
 
     # Power charges
     pwr_year = pricing.get("power_charges_eur_kw_year", {})
-    contracted = pricing["contracted_power_kw"]
+    contracted = _contracted_power_for(pricing, d1)
     power_cost = 0.0
     for p in ["P1", "P2", "P3", "P4", "P5", "P6"]:
         kw = contracted.get(p, 69)
@@ -3674,7 +3869,7 @@ def reconstruct_indexed_bill(start_date_str, end_date_str, apply_calibration=Tru
 
     # Excess power (Facturació per excés de potència)
     excess_cost, excess_by_period = _compute_excess_power(
-        range_start, range_stop, pricing
+        range_start, range_stop, pricing, when=d1
     )
 
     # IEE — standard rate is a percentage of the base; some historical billing
@@ -3733,7 +3928,33 @@ def reconstruct_indexed_bill(start_date_str, end_date_str, apply_calibration=Tru
     }
 
 
-def _compute_excess_power(range_start, range_stop, pricing):
+def _contracted_power_for(pricing, when):
+    """Contracted kW per period in force on `when` (a datetime/date).
+
+    The contract's power was changed on 12/03/2026 (69 kW flat on all six
+    periods -> the current 36/36/36/40/40/69). Reconstructing an old invoice
+    with today's contract under-charged the power term by 45% on the two
+    invoices before that date, which is what `contracted_power_kw_history`
+    fixes. Entries are {"from","to","kw"} with inclusive ISO dates; anything
+    outside every window uses the live `contracted_power_kw`.
+    """
+    current = pricing.get("contracted_power_kw", {})
+    hist = pricing.get("contracted_power_kw_history") or []
+    if not hist or when is None:
+        return current
+    d = when.date() if hasattr(when, "date") else when
+    for entry in hist:
+        try:
+            f = datetime.strptime(entry["from"], "%Y-%m-%d").date()
+            t = datetime.strptime(entry["to"], "%Y-%m-%d").date()
+        except (KeyError, ValueError):
+            continue
+        if f <= d <= t:
+            return entry.get("kw", current)
+    return current
+
+
+def _compute_excess_power(range_start, range_stop, pricing, when=None):
     """Quarter-hourly excess-power billing for 3.0TD.
 
     Formula (ORDEN IET/107/2014, applied to 3.0TD):
@@ -3746,7 +3967,7 @@ def _compute_excess_power(range_start, range_stop, pricing):
 
     Returns (total_excess_cost_eur, {period: {excess_kw, cost_eur}}).
     """
-    contracted = pricing.get("contracted_power_kw", {})
+    contracted = _contracted_power_for(pricing, when)
     te_prices = pricing.get("excess_power_prices_eur_kw", {})
     if not contracted or not te_prices:
         return 0.0, {p: {"excess_kw": 0.0, "cost_eur": 0.0}
@@ -3798,10 +4019,15 @@ def get_maximetre_analysis():
     pwr_year = pricing.get("power_charges_eur_kw_year", {})
     install_date = pricing.get("investment", {}).get("installation_date", "2026-02-26")
 
+    # Localise rather than assuming +01:00: correct for the Feb installation
+    # date, but it silently breaks if installation_date is ever moved into DST.
+    install_start = datetime.strptime(install_date, "%Y-%m-%d").replace(
+        tzinfo=_CET).isoformat()
+
     # Query 15-min average active_power_total (in W) since installation
     records = _hourly_records(f'''
         from(bucket: "{bucket}")
-          |> range(start: {install_date}T00:00:00+01:00)
+          |> range(start: {install_start})
           |> filter(fn: (r) => r._measurement == "ksem")
           |> filter(fn: (r) => r._field == "active_power_total")
           |> aggregateWindow(every: 15m, fn: mean, createEmpty: false)
@@ -4012,7 +4238,7 @@ def _run_battery_sim(capacity_kwh, max_charge_kw, max_discharge_kw, efficiency,
         period = _get_period(hour)
 
         # Indexed rate for this hour
-        inner = (omie_price + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+        inner = (omie_price + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin
         indexed_rate = cf_mult * inner + peajes[period] + cargos[period]
 
         # Charge from export surplus
@@ -4169,7 +4395,8 @@ def get_load_shifting():
     """
     bucket = INFLUXDB_BUCKET
     now = _cet_now()
-    range_start = (now - timedelta(days=30)).strftime("%Y-%m-%dT00:00:00+01:00")
+    range_start = (now - timedelta(days=30)).replace(
+        hour=0, minute=0, second=0, microsecond=0).isoformat()
 
     # Hourly import
     import_hours = _hourly_records(f'''
@@ -4289,7 +4516,7 @@ def get_load_shifting():
         h = hour.hour
         period = _get_period(hour)
 
-        inner = (omie_p + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin_val
+        inner = (omie_p + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin_val
         rate = cf_mult * inner + peajes[period] + cargos[period]
 
         total_import_kwh += imp
@@ -5001,7 +5228,7 @@ def _compute_bill_forecast(energy_cost_today, compensation_today,
 
         if imp_kwh > 0:
             cal_kwh = imp_kwh * cal_overall
-            inner = (omie + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin_t
+            inner = (omie + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin_t
             rate = cf_mult * inner + peajes_t.get(period, 0) + cargos_t.get(period, 0)
             daily_net[day_key]["energy_cost"] += cal_kwh * rate
 
@@ -5152,7 +5379,7 @@ def get_consum_preus_data(time_range="today"):
         calibrated_kwh = raw_import * cal_overall
 
         # Energy rate (indexed formula)
-        inner = (omie + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+        inner = (omie + _resolve_cf_other(cf, period, hour)) * (1 + cf_losses) + cf_fe + margin
         rate = cf_mult * inner + peajes.get(period, 0) + cargos.get(period, 0)
 
         # Energy cost
@@ -5417,8 +5644,13 @@ def get_official_vs_ksem_comparison(start_date_str, end_date_str):
     end_dt = datetime.strptime(end_date_str, "%Y-%m-%d").replace(
         hour=23, minute=59, second=59, tzinfo=_CET
     )
-    start_rfc = start_dt.strftime("%Y-%m-%dT%H:%M:%S+01:00")
-    end_rfc = end_dt.strftime("%Y-%m-%dT%H:%M:%S+01:00")
+    # isoformat() keeps the real Madrid offset (+02:00 under CEST). Stamping
+    # +01:00 on an already tz-aware summer datetime slid the whole window an
+    # hour late, which is what made official-vs-KSEM rows look one hour out.
+    # auto_calibrate_from_official() already does this correctly, so the stored
+    # calibration factors are unaffected by the change.
+    start_rfc = start_dt.isoformat()
+    end_rfc = end_dt.isoformat()
 
     # Query official meter (hourly points as written)
     official_hours = _hourly_records(f'''
@@ -6364,7 +6596,7 @@ def get_yoy_comparison(month, day):
                 # Simplified: use production to estimate avoided import
                 omie_kwh = omie_by_h.get(h, 0)
                 period = _get_period(datetime(year, month, day, h, 0, tzinfo=_CET))
-                inner = (omie_kwh + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+                inner = (omie_kwh + _resolve_cf_other(cf, period, month)) * (1 + cf_losses) + cf_fe + margin
                 rate = cf_mult * inner + peajes.get(period, 0) + cargos.get(period, 0)
                 # For actual 2026 data, use real import
                 if actual and actual["import"]:
@@ -6383,7 +6615,7 @@ def get_yoy_comparison(month, day):
                 imp_kwh = pt["v"] * cal
                 omie_kwh = omie_by_h.get(h, 0)
                 period = _get_period(datetime(year, month, day, h, 0, tzinfo=_CET))
-                inner = (omie_kwh + _resolve_cf_other(cf, period)) * (1 + cf_losses) + cf_fe + margin
+                inner = (omie_kwh + _resolve_cf_other(cf, period, month)) * (1 + cf_losses) + cf_fe + margin
                 rate = cf_mult * inner + peajes.get(period, 0) + cargos.get(period, 0)
                 estimated_cost += imp_kwh * rate
 

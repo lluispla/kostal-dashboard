@@ -27,6 +27,8 @@ Usage (inside Docker):
     docker compose exec dashboard python3 /app/tools/calibrate_other_costs.py /tmp/march-full.csv --ingest
     # actually write the new per-period values into pricing.json:
     docker compose exec dashboard python3 /app/tools/calibrate_other_costs.py /tmp/march-full.csv --ingest --write
+    # turn a period into a {summer,winter} split instead of one scalar:
+    docker compose exec dashboard python3 /app/tools/calibrate_other_costs.py /tmp/march-full.csv --write --season-split --periods=P2
 """
 
 import json
@@ -56,7 +58,7 @@ def _csv_date_range(path):
     return min(days), max(days)
 
 
-def calibrate(csv_path, do_ingest=False, do_write=False, only_periods=None):
+def calibrate(csv_path, do_ingest=False, do_write=False, only_periods=None, force_split=False):
     """only_periods: optional set of period codes to limit what gets written.
 
     Use this to avoid clobbering an already-calibrated year-round period (P6)
@@ -164,6 +166,15 @@ def calibrate(csv_path, do_ingest=False, do_write=False, only_periods=None):
         return
 
     # Merge (only periods we computed; leave the rest untouched) and persist.
+    # other_costs is seasonal as well as period-dependent, so a period already
+    # stored as a {"summer","winter"} dict only gets THIS csv's season updated —
+    # writing a bare scalar over it would silently charge one season's value all
+    # year (that is what over-priced July by ~35 EUR before the split existed).
+    season = "summer" if 4 <= csv_start.month <= 9 else "winter"
+    if (4 <= csv_start.month <= 9) != (4 <= csv_end.month <= 9):
+        print(f"WARNING: CSV spans both seasons ({csv_start} .. {csv_end}); "
+              f"attributing all of it to '{season}'.")
+    print(f"Season for this CSV: {season}")
     with open(PRICING_PATH) as f:
         pricing = json.load(f)
     for block in (pricing.get("energy", {}).get("contract_formula"),
@@ -171,7 +182,14 @@ def calibrate(csv_path, do_ingest=False, do_write=False, only_periods=None):
         if not block:
             continue
         bp = dict(block.get("other_costs_eur_kwh_by_period") or {})
-        bp.update(changed)
+        for per_key, val in changed.items():
+            cur = bp.get(per_key)
+            if isinstance(cur, dict) or force_split:
+                merged = dict(cur) if isinstance(cur, dict) else {}
+                merged[season] = val
+                bp[per_key] = merged
+            else:
+                bp[per_key] = val
         block["other_costs_eur_kwh_by_period"] = bp
     with open(PRICING_PATH, "w") as f:
         json.dump(pricing, f, indent=2, ensure_ascii=False)
@@ -190,4 +208,5 @@ if __name__ == "__main__":
         if fl.startswith("--periods="):
             only = {p.strip().upper() for p in fl.split("=", 1)[1].split(",") if p.strip()}
     calibrate(args[0], do_ingest="--ingest" in flags,
-              do_write="--write" in flags, only_periods=only)
+              do_write="--write" in flags, only_periods=only,
+              force_split="--season-split" in flags)

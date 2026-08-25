@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Pla Hivern 2026/27{% endblock %}
+
+{% block header_right %}
+<span>Decisions per a l'hivern &mdash; an&agrave;lisi del 25/08/2026</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- ------------------------------------------------------------------ -->
+<!-- 1. Estat del mercat (en viu)                                        -->
+<!-- ------------------------------------------------------------------ -->
+<div class="section">
+    <div class="section-header">
+        <h2>On som ara</h2>
+    </div>
+    <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="label">OMIE &uacute;ltims 30 dies</div>
+            <div class="value val-red"><span id="omie30">--</span><span class="unit">&euro;/MWh</span></div>
+            <div class="kpi-pct val-muted">7 dies: <span id="omie7">--</span> &euro;/MWh</div>
+        </div>
+        <div class="kpi-card" id="regim-card">
+            <div class="label">R&egrave;gim de mercat</div>
+            <div class="value val-navy" style="font-size:1.25rem;"><span id="regim">--</span></div>
+            <div class="kpi-pct val-muted" id="regim-nota">--</div>
+        </div>
+        <div class="kpi-card">
+            <div class="label">&Uacute;ltima factura Som</div>
+            <div class="value val-blue"><span id="fact-total">--</span><span class="unit">&euro;</span></div>
+            <div class="kpi-pct val-muted"><span id="fact-periode">--</span> &middot; <span id="fact-kwh">--</span> kWh a <span id="fact-rate">--</span> &euro;/kWh</div>
+        </div>
+        <div class="kpi-card" id="pot-card">
+            <div class="label">Pot&egrave;ncia contractada P1</div>
+            <div class="value"><span id="pot-p1">--</span><span class="unit">kW</span></div>
+            <div class="kpi-pct val-muted" id="pot-nota">--</div>
+        </div>
+    </div>
+    <p class="val-muted" style="font-size:0.82rem; margin-top:0.6rem;">
+        Bandes de r&egrave;gim: <strong>&lt;45</strong> &euro;/MWh revertit (nivells pre-xoc) &middot;
+        <strong>45&ndash;95</strong> cap al forward OMIP &middot; <strong>&gt;95</strong> xoc persistent.
+    </p>
+</div>
+
+<!-- ------------------------------------------------------------------ -->
+<!-- 2. Les tres decisions                                               -->
+<!-- ------------------------------------------------------------------ -->
+<div class="section">
+    <div class="section-header">
+        <h2>Les tres decisions, per ordre d'urg&egrave;ncia</h2>
+    </div>
+
+    <div class="kpi-card" style="border:2px solid var(--red); margin-bottom:0.8rem;">
+        <div class="label" style="color:var(--red);">1 &middot; URGENT &mdash; Pujar P1/P2/P3 a 60 kW</div>
+        <div style="font-size:0.9rem; line-height:1.6; margin-top:0.4rem;">
+            <strong>Mesurat, no estimat</strong> (KSEM quart-horari jun&ndash;ago 2026, escalat al comptador
+            oficial): la planta arriba a <strong>68,2 kW de c&agrave;rrega bruta</strong> (17/06 11:45 &mdash;
+            26,2 kW de xarxa + 42,1 kW de sol). A l'estiu el sol ho amaga; <strong>al gener, amb el sol a
+            zero, aquests 68 kW surten tots de la xarxa</strong>.
+            <br><br>
+            Dimensionament d'hivern amb aquestes dades, si les puntes cauen en P1
+            (Te = 2,853164 &euro;/kW, i la f&oacute;rmula suma <em>tots</em> els quarts en qu&egrave; et passes):
+            <table class="data-table" style="margin-top:0.5rem; font-size:0.82rem;">
+                <thead><tr><th>Pc</th><th>quarts &gt;Pc</th><th>exc&eacute;s/mes</th><th>terme pot./mes</th><th>total/mes</th></tr></thead>
+                <tbody>
+                    <tr><td>44</td><td>181</td><td class="val-red">996 &euro;</td><td>+13,6 &euro;</td><td class="val-red">1.010 &euro;</td></tr>
+                    <tr><td>48</td><td>93</td><td class="val-red">462 &euro;</td><td>+20,4 &euro;</td><td class="val-red">482 &euro;</td></tr>
+                    <tr><td>52</td><td>40</td><td>194 &euro;</td><td>+27,2 &euro;</td><td>221 &euro;</td></tr>
+                    <tr style="background:var(--light-grey);"><td><strong>60</strong></td><td>9</td><td><strong>44 &euro;</strong></td><td>+40,8 &euro;</td><td><strong>85 &euro;</strong></td></tr>
+                </tbody>
+            </table>
+            <br>
+            <strong>Recomanaci&oacute;: 60 kW a P1, P2 i P3</strong> (~75 &euro;/mes de terme de pot&egrave;ncia
+            addicional comptant els tres). Entra dins dels 69 kW de drets &mdash; sense obra.
+            Alternativa sense cost fix: <strong>esglaonar l'arrencada</strong> de les tres impressores, que la
+            punta &eacute;s la fase d'escalfament.
+            <br><br>
+            <strong>P6 ja t&eacute; 69 kW contractats</strong>, o sigui que imprimir de nit no t&eacute; cap risc
+            d'exc&eacute;s &mdash; per&ograve; l'energia hi &eacute;s m&eacute;s cara amb el gas marcant preu.
+            <br><br>
+            <em>Anul&middot;la</em> tant la recomanaci&oacute; antiga de baixar P1 a 30 kW com la xifra de 48 kW
+            d'una versi&oacute; anterior d'aquesta p&agrave;gina, que es basava en un model d'11 kW per
+            impressora &mdash; la realitat mesurada &eacute;s molt m&eacute;s alta.
+        </div>
+    </div>
+
+    <div class="kpi-card" style="border:2px solid var(--orange); margin-bottom:0.8rem;">
+        <div class="label" style="color:var(--orange);">2 &middot; Demanar pressupostos de tarifa fixa per a l'hivern</div>
+        <div style="font-size:0.9rem; line-height:1.6; margin-top:0.4rem;">
+            Contracte <strong>sense perman&egrave;ncia</strong> (venciment 26/02/2027): es pot canviar quan sigui.
+            Demanar-los per <strong>octubre&ndash;mar&ccedil; o desembre&ndash;febrer, no Cal-27</strong>, i
+            <strong>amb preus per per&iacute;ode, no plans</strong> &mdash; una fixa plana mata l'arbitratge horari.
+            <br><br>
+            <strong>Llindars:</strong> &le;0,18 &euro;/kWh &eacute;s un s&iacute; clar &middot; fins a ~0,20 compensa per
+            l'asimetria &middot; per sobre de ~0,22 no.
+        </div>
+    </div>
+
+    <div class="kpi-card" style="border:2px solid var(--green);">
+        <div class="label" style="color:var(--green);">3 &middot; Horari &mdash; no tocar res</div>
+        <div style="font-size:0.9rem; line-height:1.6; margin-top:0.4rem;">
+            Amb blocs de <strong>9 h simultanis comen&ccedil;ant a les 09:00</strong> ja esteu a l'&ograve;ptim, i
+            tamb&eacute; a l'hivern. El bloc acaba a les 18:00 i s'escapa senceres de les 19&ndash;21h, el tram
+            m&eacute;s car del dia en qualsevol r&egrave;gim.
+            <br><br>
+            La recomanaci&oacute; d'arrencar a les <strong>04:00 nom&eacute;s val si es torna a construccions de
+            14 h</strong>. I tornar a l'antic torn de 22:00 seria avui la <em>pitjor</em> opci&oacute; de totes.
+        </div>
+    </div>
+</div>
+
+<!-- ------------------------------------------------------------------ -->
+<!-- 3. Tarifa: break-even                                               -->
+<!-- ------------------------------------------------------------------ -->
+<div class="section">
+    <div class="section-header">
+        <h2>Fixa vs indexada &mdash; el break-even</h2>
+    </div>
+    <p class="val-muted" style="font-size:0.85rem;">
+        Cost de l'energia per a un mes d'hivern a 5.806 kWh (proxy: mar&ccedil; 2026 oficial).
+        Els &euro;/kWh <strong>s&oacute;n el break-even</strong>: una fixa per sota guanya.
+    </p>
+    <div class="table-wrap">
+    <table class="data-table">
+        <thead><tr>
+            <th>Mes</th><th>Grup</th>
+            <th>Xoc persisteix (~129)</th><th>Futurs OMIP (~57&ndash;60)</th><th>Reversi&oacute; (~18)</th>
+        </tr></thead>
+        <tbody>
+            <tr><td>Novembre</td><td>B (P2/P3)</td>
+                <td>1.401 &euro; &mdash; <strong>0,2413</strong></td><td>941 &euro; &mdash; 0,1622</td><td>613 &euro; &mdash; 0,1055</td></tr>
+            <tr><td>Des / Gen / Feb</td><td>A (P1/P2)</td>
+                <td>1.498 &euro; &mdash; <strong>0,2581</strong></td><td>1.039 &euro; &mdash; 0,1789</td><td>710 &euro; &mdash; 0,1223</td></tr>
+        </tbody>
+    </table>
+    </div>
+
+    <h3 style="margin-top:1.2rem; font-size:0.95rem;">Qu&egrave; costa equivocar-se (des&ndash;feb, ~20.000 kWh)</h3>
+    <div class="table-wrap">
+    <table class="data-table">
+        <thead><tr><th>Fixa &euro;/kWh</th><th>Cost</th><th>vs xoc persisteix</th><th>vs futurs</th><th>vs reversi&oacute;</th></tr></thead>
+        <tbody>
+            <tr><td>0,17</td><td>3.701 &euro;</td><td class="val-green">&minus;1.918</td><td class="val-green">&minus;194</td><td class="val-red">+1.039</td></tr>
+            <tr><td>0,18</td><td>3.919 &euro;</td><td class="val-green">&minus;1.700</td><td>+24</td><td class="val-red">+1.256</td></tr>
+            <tr><td><strong>0,20</strong></td><td>4.354 &euro;</td><td class="val-green">&minus;1.265</td><td class="val-red">+459</td><td class="val-red">+1.692</td></tr>
+            <tr><td>0,22</td><td>4.790 &euro;</td><td class="val-green">&minus;830</td><td class="val-red">+895</td><td class="val-red">+2.127</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p style="font-size:0.85rem; line-height:1.6; margin-top:0.6rem;">
+        <strong>L'asimetria &eacute;s l'argument.</strong> Una reversi&oacute; als 18 &euro;/MWh del febrer no &eacute;s
+        realista mentre Ormuz estigui tarifat &mdash; el propi forward diu 57. El risc real &eacute;s la columna
+        del mig: a 0,20 arrisques ~460 &euro; per protegir-ne ~1.265, aproximadament 1 a 3.
+    </p>
+    <p style="font-size:0.85rem; line-height:1.6;">
+        I el motiu m&eacute;s fort no &eacute;s la geopol&iacute;tica: el <strong>gener de 2026 l'OMIE va fer 71,67
+        &euro;/MWh i el febrer 16,41</strong>, quatre vegades de difer&egrave;ncia dins del mateix hivern i tots dos
+        abans de la guerra. Una fixa compra la sortida d'aquesta vari&agrave;ncia.
+    </p>
+</div>
+
+<!-- ------------------------------------------------------------------ -->
+<!-- 4. Horari                                                           -->
+<!-- ------------------------------------------------------------------ -->
+<div class="section">
+    <div class="section-header">
+        <h2>Horari &mdash; per qu&egrave; 09:00 &eacute;s l'&ograve;ptim</h2>
+    </div>
+    <p class="val-muted" style="font-size:0.85rem;">
+        Gener, grup A, mateix consum diari repartit en blocs de durada diferent. Columna
+        &laquo;pitjor cas&raquo; = el m&eacute;s car dels dos r&egrave;gims de mercat.
+    </p>
+    <div class="table-wrap">
+    <table class="data-table">
+        <thead><tr><th>Bloc</th><th>Punta kW</th><th>Millor inici</th><th>Pitjor cas &euro;/dia</th></tr></thead>
+        <tbody>
+            <tr><td>8 h</td><td class="val-red">33,5</td><td>09h</td><td>46,80</td></tr>
+            <tr style="background:var(--light-grey);"><td><strong>9 h</strong></td><td>30,1</td><td><strong>09h</strong></td><td><strong>47,95</strong></td></tr>
+            <tr><td>10 h</td><td>27,3</td><td>08h</td><td>50,08</td></tr>
+            <tr><td>12 h</td><td>23,2</td><td>06h</td><td>52,22</td></tr>
+            <tr><td>14 h</td><td>20,3</td><td>04h</td><td>53,44</td></tr>
+            <tr><td>14 h a les 09h <em>(el que fem)</em></td><td>20,3</td><td>&mdash;</td><td class="val-red">61,70</td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p style="font-size:0.85rem; line-height:1.6; margin-top:0.6rem;">
+        <strong>Escur&ccedil;ar la construcci&oacute; val gairebé el doble que reprogramar-la</strong>: passar de 14 h
+        a 9 h estalvia 13,75 &euro;/dia, moure el bloc de 14 h a les 04:00 nom&eacute;s 8,26. Per&ograve; compte amb la
+        punta &mdash; per aix&ograve; 9 h &eacute;s millor que 8 h: 1,15 &euro;/dia m&eacute;s car per&ograve; deixa
+        6 kW de coix&iacute; en comptes de 2,5.
+    </p>
+    <p style="font-size:0.85rem; line-height:1.6;">
+        Amb <strong>tres impressores simult&agrave;nies</strong> les 09:00 guanyen encara m&eacute;s clarament:
+        57,29 &euro;/dia contra 71,13 comen&ccedil;ant a les 04:00 i 85,95 a les 22:00. La c&agrave;rrega &eacute;s
+        prou gran per absorbir tot el sol d'hivern i acaba abans del tram car.
+    </p>
+    <p class="val-muted" style="font-size:0.8rem;">
+        La rotaci&oacute; de per&iacute;odes 3.0TD no &eacute;s motiu per canviar horaris: mou el <em>nivell</em> de
+        preu, no la <em>forma</em> del dia. Juliol &eacute;s grup A com desembre&ndash;febrer i tot i aix&iacute;
+        el 09&ndash;19h ja hi era &ograve;ptim.
+    </p>
+</div>
+
+<!-- ------------------------------------------------------------------ -->
+<!-- 5. Context: qu&egrave; fan les plaques                              -->
+<!-- ------------------------------------------------------------------ -->
+<div class="section">
+    <div class="section-header">
+        <h2>Qu&egrave; estan fent les plaques (i qu&egrave; no poden fer a l'hivern)</h2>
+    </div>
+    <div class="table-wrap">
+    <table class="data-table">
+        <thead><tr><th>Mes</th><th>Import</th><th>Consum</th><th>Energia AMB</th><th>SENSE plaques</th><th>Estalviat</th></tr></thead>
+        <tbody>
+            <tr><td>Mar&ccedil;</td><td>5.805</td><td>9.961</td><td>776 &euro;</td><td>1.163 &euro;</td><td class="val-green">387 &euro;</td></tr>
+            <tr><td>Abril</td><td>4.212</td><td>9.437</td><td>445 &euro;</td><td>775 &euro;</td><td class="val-green">329 &euro;</td></tr>
+            <tr><td>Maig</td><td>4.875</td><td>10.860</td><td>517 &euro;</td><td>902 &euro;</td><td class="val-green">385 &euro;</td></tr>
+            <tr><td>Juny</td><td>4.014</td><td>11.462</td><td>481 &euro;</td><td>1.103 &euro;</td><td class="val-green">622 &euro;</td></tr>
+            <tr><td>Juliol</td><td>2.920</td><td>9.071</td><td>586 &euro;</td><td>1.474 &euro;</td><td class="val-green">888 &euro;</td></tr>
+            <tr style="background:var(--light-grey);"><td><strong>Total</strong></td><td><strong>21.826</strong></td><td><strong>50.791</strong></td><td><strong>2.805 &euro;</strong></td><td><strong>5.417 &euro;</strong></td><td class="val-green"><strong>2.612 &euro;</strong></td></tr>
+        </tbody>
+    </table>
+    </div>
+    <p style="font-size:0.85rem; line-height:1.6; margin-top:0.6rem;">
+        Pagueu <strong>0,0552 &euro;/kWh consumit en comptes de 0,1067</strong>. I l'estalvi <em>creix</em>
+        amb el preu: 387 &euro; el mar&ccedil;, 888 &euro; el juliol. La pujada de preus augmenta el valor de
+        la inversi&oacute;, no el redueix.
+    </p>
+    <p style="font-size:0.85rem; line-height:1.6;">
+        <strong>Per&ograve; a l'hivern no us poden salvar.</strong> Al gener produiran ~2.300 kWh sobre un consum
+        de 9.979 &mdash; un 23%, contra el 68% del juliol. Import estimat de gener: <strong>~7.700 kWh</strong>,
+        gairebé el triple dels 2.920 del juliol, i amb els peatges de grup A.
+        Pitjor cas des&ndash;feb ~6.000 &euro; sense IVA, contra els ~5.250 que ja pagàveu l'hivern passat
+        <em>sense</em> plaques. Si encerten els futurs, ~4.360 &euro;: un 17% per sota.
+    </p>
+</div>
+
+<!-- ------------------------------------------------------------------ -->
+<!-- 6. Calendari                                                        -->
+<!-- ------------------------------------------------------------------ -->
+<div class="section">
+    <div class="section-header">
+        <h2>Calendari</h2>
+    </div>
+    <div class="table-wrap">
+    <table class="data-table">
+        <thead><tr><th>Quan</th><th>Qu&egrave;</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Ara</strong></td><td>Sol&middot;licitar pujada de P1/P2 a 48 kW &mdash; els tr&agrave;mits amb la distribu&iuml;dora no s&oacute;n immediats. Demanar pressupostos de fixa per per&iacute;odes.</td></tr>
+            <tr><td>Fins al 31/10</td><td>Horari sense canvis. L'octubre &eacute;s grup D, el m&eacute;s barat de l'any: moure res hi val 1,87 &euro;/dia, soroll.</td></tr>
+            <tr><td>25/10 &mdash; canvi d'hora</td><td>Comprovar que el temporitzador de la impressora ajusta el DST sol. Si no, es desplaçar&agrave; una hora sense avisar.</td></tr>
+            <tr><td><strong>01/11</strong> <span class="val-muted" style="font-size:0.8rem;">(d'aqu&iacute; a <span id="calendari-dies">--</span> dies)</span></td><td>Entra grup B i la producci&oacute; cau a ~77 kWh/dia. Amb blocs de 9 h: seguir a les 09:00. Nom&eacute;s si es torna a 14 h, moure a les 04:00.</td></tr>
+            <tr><td>01/03/2027</td><td>Revisar-ho tot amb un hivern sencer de dades hor&agrave;ries reals &mdash; ja no caldr&agrave; modelar res.</td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<!-- ------------------------------------------------------------------ -->
+<!-- 7. Context de mercat i límits                                       -->
+<!-- ------------------------------------------------------------------ -->
+<div class="section">
+    <div class="section-header">
+        <h2>Per qu&egrave; ha passat aix&ograve;</h2>
+    </div>
+    <p style="font-size:0.85rem; line-height:1.6;">
+        Les operacions dels EUA/Israel contra l'Iran van comen&ccedil;ar el <strong>28/02/2026</strong>, just on
+        la nostra s&egrave;rie fa el gra&oacute;. L'Iran va atacar infraestructura de GNL de Qatar i va inutilitzar
+        <strong>~17% de la capacitat d'exportaci&oacute; qatariana</strong>, amb reparacions estimades en fins a
+        5 anys. El gas europeu +44% de febrer a maig; Ormuz no est&agrave; tancat sin&oacute;
+        <strong>tarifat</strong> (fins a 2 M$ per tr&agrave;nsit).
+        OMIE mensual: 16,4 (feb) &rarr; 41,8 (mar&ccedil;) &rarr; 104,7 (jul) &rarr; 120,1 (ago) &euro;/MWh.
+    </p>
+    <p style="font-size:0.85rem; line-height:1.6;">
+        La corba tamb&eacute; s'ha <strong>aplanat</strong>: el pic de vespre ha passat de 3,94&times; la mitjana
+        del dia (febrer) a 1,49&times; (agost). Amb el gas marcant preu les 24 h desapareixen les nits barates,
+        i per aix&ograve; l'arbitratge nocturn que fè&iacute;eu abans ja no compensa.
+    </p>
+    <details style="margin-top:0.8rem;">
+        <summary style="cursor:pointer; font-size:0.85rem; color:var(--muted);">L&iacute;mits d'aquesta an&agrave;lisi</summary>
+        <ul style="font-size:0.82rem; line-height:1.7; margin-top:0.5rem; color:var(--muted);">
+            <li>Volum d'hivern estimat des del mar&ccedil; 2026 oficial i del consum Iberdrola 2025; solar de
+                desembre modelada escalant la forma del 1&ndash;28 de mar&ccedil; (CET pur) a ~62&ndash;77 kWh/dia.</li>
+            <li>El r&egrave;gim &laquo;gas marginant&raquo; fa servir la corba d'agost 2026 desplaçada una hora
+                per passar-la a horari d'hivern. No &eacute;s una previsi&oacute;, &eacute;s un escenari.</li>
+            <li>Model de dies laborables amb un sol bloc per m&agrave;quina. Encadenar dues construccions al dia
+                torna al cas llarg i puja la punta.</li>
+            <li>La punta de 35,8 kW s&oacute;n mitjanes hor&agrave;ries amb 11 kW nominals per impressora. La
+                facturaci&oacute; d'exc&eacute;s va amb <strong>m&agrave;xims quart-horaris</strong>, que seran m&eacute;s alts.
+                Pendent: mesurar-los del KSEM en dies de dues o tres m&agrave;quines alhora.</li>
+            <li>Futurs OMIP Q1-27 a 57,20 &euro;/MWh (13/08/2026). Recomprovar abans de signar res.</li>
+        </ul>
+    </details>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fmt(v, d) { return (v === null || v === undefined) ? '--' : Number(v).toFixed(d === undefined ? 1 : d); }
+
+fetch('/api/pla-hivern')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        document.getElementById('omie30').textContent = fmt(d.omie_30d);
+        document.getElementById('omie7').textContent = fmt(d.omie_7d);
+
+        if (d.regim) {
+            document.getElementById('regim').textContent = d.regim.nom;
+            document.getElementById('regim-nota').textContent = d.regim.nota;
+            var card = document.getElementById('regim-card');
+            if (d.regim.clau === 'xoc') { card.style.background = 'linear-gradient(135deg,#ffebee,#ffcdd2)'; }
+            else if (d.regim.clau === 'mercat') { card.style.background = 'linear-gradient(135deg,#fff3e0,#ffe0b2)'; }
+            else { card.style.background = 'linear-gradient(135deg,#e8f5e9,#c8e6c9)'; }
+        }
+
+        var f = d.ultima_factura;
+        if (f) {
+            document.getElementById('fact-total').textContent = fmt(f.total, 2);
+            document.getElementById('fact-periode').textContent = f.periode;
+            document.getElementById('fact-kwh').textContent = fmt(f.kwh, 0);
+            document.getElementById('fact-rate').textContent = fmt(f.eur_kwh, 4);
+        }
+
+        if (d.potencia) {
+            document.getElementById('pot-p1').textContent = fmt(d.potencia.P1, 0);
+            var nota = document.getElementById('pot-nota');
+            var card = document.getElementById('pot-card');
+            if (d.potencia.P1 >= 56) {
+                nota.textContent = 'Marge suficient per a 3 impressores';
+                card.style.background = 'linear-gradient(135deg,#e8f5e9,#c8e6c9)';
+            } else {
+                nota.innerHTML = '<strong>Insuficient</strong> per a 3 simult&agrave;nies (~35,8 kW). Pujar a 60.';
+                card.style.background = 'linear-gradient(135deg,#ffebee,#ffcdd2)';
+            }
+        }
+
+        if (d.dies_fins_novembre !== undefined && d.dies_fins_novembre !== null) {
+            var el = document.querySelector('#calendari-dies');
+            if (el) { el.textContent = d.dies_fins_novembre; }
+        }
+    })
+    .catch(function (e) { console.error('pla-hivern', e); });
+</script>
+{% endblock %}

@@ -6,19 +6,53 @@
     "indexed": true,
     "contract_formula": {
       "_comment": "PH = 1.015 × [(PHM + Pc + Sc + Dsv + GdO + POsOm) × (1 + Perd) + FE + F] + PTD + CA",
-      "_other_costs_note": "other_costs is period- AND season-dependent. Per-period values back-calculated from FULL-month official meter data + invoice rates (kWh-weighted) via tools/calibrate_other_costs.py: P4/P5/P6 from Apr+May 2026 (summer), P2/P3 from March 2026 (winter, added 2026-06-27). P6 runs year-round and is seasonal (March 0.0406 vs summer 0.0323-0.0363); kept at the summer value since current months are summer. Scalar other_costs_eur_kwh (0.046108) is the FALLBACK for P1 only (P1 has just 133 kWh in the 3-day Feb invoice — needs a fuller winter month). The single scalar over-priced energy ~14%, masked previously by the ksem kWh under-read.",
+      "_other_costs_note": "other_costs is period- AND season-dependent. Per-period values back-calculated from FULL-month official meter data + invoice rates (kWh-weighted) via tools/calibrate_other_costs.py. A period may hold a scalar or a {summer, winter} dict resolved by _resolve_cf_other(cf, period, when) with Apr-Sep = summer. P2 is split because the March 2026 fit (0.060458) and the July 2026 fit (0.015609) differ 4x - a single scalar over-priced July energy by ~35 EUR. P1 has only the July (summer) fit; winter P1 falls back to the scalar 0.046108. P6 is the kWh-pooled June+July summer value. P3 (0.0373) is a June/summer fit and P4/P5 are Apr-Jun fits, all still single scalars - they need a winter full-month CSV before they can be split. Scalar other_costs_eur_kwh (0.046108) stays the fallback.",
       "adjustment_multiplier": 1.015,
       "other_costs_eur_kwh": 0.046108,
       "other_costs_eur_kwh_by_period": {
         "P4": 0.023751,
         "P5": 0.016746,
-        "P6": 0.022383,
-        "P2": 0.060458,
-        "P3": 0.0373
+        "P6": 0.02347,
+        "P2": {
+          "winter": 0.060458,
+          "summer": 0.015609
+        },
+        "P3": 0.0373,
+        "P1": {
+          "summer": 0.047173
+        }
       },
       "loss_coefficient": 0.12,
       "efficiency_fund_eur_kwh": 0.001,
-      "margin_eur_kwh": 0.00968
+      "margin_eur_kwh": 0.00968,
+      "other_costs_eur_kwh_by_month": {
+        "2026-03": {
+          "P2": 0.055875,
+          "P3": 0.030179,
+          "P6": 0.040646
+        },
+        "2026-04": {
+          "P4": 0.042478,
+          "P5": 0.017756,
+          "P6": 0.034795
+        },
+        "2026-05": {
+          "P4": 0.041692,
+          "P5": 0.015515,
+          "P6": 0.031869
+        },
+        "2026-06": {
+          "P3": 0.0373,
+          "P4": 0.023751,
+          "P6": 0.022246
+        },
+        "2026-07": {
+          "P1": 0.047173,
+          "P2": 0.015609,
+          "P6": 0.024254
+        }
+      },
+      "_other_costs_by_month_note": "Per-(month, period) other_costs back-fitted from each invoice's own per-period rate against the full-month official hourly meter curve. These drift month to month (P6: 0.0428 Mar -> 0.0223 Jun) because 'other costs' carries market adjustment components, so no scalar reproduces the whole series. by_month wins for months that have an invoice; other_costs_eur_kwh_by_period is the fallback for months that do not (predictions). Regenerate with tools/fit_other_costs_by_month.py after storing a new invoice."
     }
   },
   "power_charges_eur_kw_year": {
@@ -68,7 +102,7 @@
   },
   "fixed_charges_eur_day": {
     "equipment_rental": 1.641863,
-    "bono_social": 0.019121
+    "bono_social": 0.024688
   },
   "injection": {
     "surplus_type": "omie",
@@ -393,10 +427,43 @@
         "loss_coefficient": 0.12,
         "efficiency_fund_eur_kwh": 0.001,
         "other_costs_eur_kwh_by_period": {
-          "P2": 0.060458,
+          "P2": {
+            "winter": 0.060458,
+            "summer": 0.015609
+          },
           "P3": 0.0373,
           "P4": 0.023751,
-          "P6": 0.022383
+          "P6": 0.02347,
+          "P1": {
+            "summer": 0.047173
+          }
+        },
+        "other_costs_eur_kwh_by_month": {
+          "2026-03": {
+            "P2": 0.055875,
+            "P3": 0.030179,
+            "P6": 0.040646
+          },
+          "2026-04": {
+            "P4": 0.042478,
+            "P5": 0.017756,
+            "P6": 0.034795
+          },
+          "2026-05": {
+            "P4": 0.041692,
+            "P5": 0.015515,
+            "P6": 0.031869
+          },
+          "2026-06": {
+            "P3": 0.0373,
+            "P4": 0.023751,
+            "P6": 0.022246
+          },
+          "2026-07": {
+            "P1": 0.047173,
+            "P2": 0.015609,
+            "P6": 0.024254
+          }
         }
       },
       "power_charges_eur_kw_year": {
@@ -525,6 +592,22 @@
       },
       "matched_hours": 1175,
       "total_kwh": 5987.0
+    }
+  ],
+  "_fixed_charges_note": "bono_social raised 0.019121 -> 0.024688 EUR/dia on 2026-08-25, evidenced by invoice FE2600901717 (juliol 2026: '31 dies x 0,024688 EUR/dia = 0,77 EUR'). The old rate held through June (maig 0,59/31d, juny 0,57/30d). The value is a single scalar with no date awareness, so pre-July reconstructions now over-state bo social by ~0,17 EUR/month (<0,02% of the bill) - not worth a date-window override like taxes.iee_reduced_periods. equipment_rental 1,641863 EUR/dia still matches the invoice exactly.",
+  "contracted_power_kw_history": [
+    {
+      "from": "2026-02-26",
+      "to": "2026-03-11",
+      "kw": {
+        "P1": 69.0,
+        "P2": 69.0,
+        "P3": 69.0,
+        "P4": 69.0,
+        "P5": 69.0,
+        "P6": 69.0
+      },
+      "_note": "Original Som contract: 69 kW flat on all six periods (confirmed on invoice FE2600240355, 'Potencia contractada (kW): P1 69 - P2 69 ... P6 69'; 43.318553 EUR/kW-year x 69 x 3/365 = 24.57 EUR, the exact billed amount). Reduced to 36/36/36/40/40/69 from 12/03/2026."
     }
   ]
 }
