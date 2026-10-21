@@ -50,9 +50,20 @@
           "P1": 0.047173,
           "P2": 0.015609,
           "P6": 0.024254
+        },
+        "2026-08": {
+          "P3": 0.041212,
+          "P4": 0.02417,
+          "P6": 0.026821
+        },
+        "2026-09": {
+          "P3": 0.041825,
+          "P4": 0.031877,
+          "P6": 0.038905
         }
       },
-      "_other_costs_by_month_note": "Per-(month, period) other_costs back-fitted from each invoice's own per-period rate against the full-month official hourly meter curve. These drift month to month (P6: 0.0428 Mar -> 0.0223 Jun) because 'other costs' carries market adjustment components, so no scalar reproduces the whole series. by_month wins for months that have an invoice; other_costs_eur_kwh_by_period is the fallback for months that do not (predictions). Regenerate with tools/fit_other_costs_by_month.py after storing a new invoice."
+      "_other_costs_by_month_note": "Per-(month, period) other_costs back-fitted from each invoice's own per-period rate against the full-month official hourly meter curve. These drift month to month (P6: 0.0428 Mar -> 0.0223 Jun) because 'other costs' carries market adjustment components, so no scalar reproduces the whole series. by_month wins for months that have an invoice; other_costs_eur_kwh_by_period is the fallback for months that do not (predictions). Regenerate with tools/fit_other_costs_by_month.py after storing a new invoice.",
+      "_other_costs_scalar_note": "Escalar de darrer recurs (nomes s'usa si no hi ha entrada a by_month ni a by_period, p.ex. P1 d'un mes d'hivern). Mantingut a 0.046108 (fit de marc 2026). auto_calibrate_from_official l'sobreescriu amb un valor d'una sola factura (va posar 0.008469 des del juny) — si tornes a executar auto_calibrate, restaura aquest valor."
     }
   },
   "power_charges_eur_kw_year": {
@@ -463,6 +474,16 @@
             "P1": 0.047173,
             "P2": 0.015609,
             "P6": 0.024254
+          },
+          "2026-08": {
+            "P3": 0.041212,
+            "P4": 0.02417,
+            "P6": 0.026821
+          },
+          "2026-09": {
+            "P3": 0.041825,
+            "P4": 0.031877,
+            "P6": 0.038905
           }
         }
       },
@@ -545,20 +566,20 @@
   },
   "ksem_calibration": {
     "factors": {
-      "P1": 1.0916,
-      "P2": 1.1271,
-      "P3": 1.0828,
-      "P4": 1.1019,
+      "P1": 1.0994,
+      "P2": 1.1306,
+      "P3": 1.1013,
+      "P4": 1.1238,
       "P5": 0.9566,
-      "P6": 1.192
+      "P6": 1.235
     },
-    "overall": 1.1242,
-    "total_calibration_kwh": 5987.0,
-    "matched_hours": 1175,
-    "period": "2026-06-01 to 2026-07-19",
-    "last_updated": "2026-07-20",
+    "overall": 1.1542,
+    "total_calibration_kwh": 8734.0,
+    "matched_hours": 2200,
+    "period": "2026-07-01 to 2026-09-30",
+    "last_updated": "2026-10-21",
     "_note": "Auto-calibrated from official hourly meter data (infoenergia CSV).",
-    "_p5_note": "P5 preservat de la calibracio abril+maig (FE2600536543/FE2600698309): juny (grup C) i juliol (grup A) no contenen hores P5."
+    "_restored_note": "P5 preservat de la calibracio anterior (0.9566); auto_calibrate_from_official posa None als periodes sense hores a la finestra (jul-set no te P5). Restaurat 2026-10-21."
   },
   "calibration_history": [
     {
@@ -592,6 +613,40 @@
       },
       "matched_hours": 1175,
       "total_kwh": 5987.0
+    },
+    {
+      "date": "2026-09-24",
+      "period": "2026-06-01 to 2026-08-31",
+      "ksem_overall": 1.1388,
+      "ksem_factors": {
+        "P1": 1.0994,
+        "P2": 1.1306,
+        "P3": 1.0899,
+        "P4": 1.1119,
+        "P5": null,
+        "P6": 1.2177
+      },
+      "matched_hours": 2200,
+      "total_kwh": 9736.0,
+      "other_costs": 0.008469,
+      "from_invoice": "FE2600807696.pdf"
+    },
+    {
+      "date": "2026-10-21",
+      "period": "2026-07-01 to 2026-09-30",
+      "ksem_overall": 1.1542,
+      "ksem_factors": {
+        "P1": 1.0994,
+        "P2": 1.1306,
+        "P3": 1.1013,
+        "P4": 1.1238,
+        "P5": null,
+        "P6": 1.235
+      },
+      "matched_hours": 2200,
+      "total_kwh": 8734.0,
+      "other_costs": 0.02256,
+      "from_invoice": "FE2600901717.pdf"
     }
   ],
   "_fixed_charges_note": "bono_social raised 0.019121 -> 0.024688 EUR/dia on 2026-08-25, evidenced by invoice FE2600901717 (juliol 2026: '31 dies x 0,024688 EUR/dia = 0,77 EUR'). The old rate held through June (maig 0,59/31d, juny 0,57/30d). The value is a single scalar with no date awareness, so pre-July reconstructions now over-state bo social by ~0,17 EUR/month (<0,02% of the bill) - not worth a date-window override like taxes.iee_reduced_periods. equipment_rental 1,641863 EUR/dia still matches the invoice exactly.",
