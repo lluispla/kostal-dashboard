@@ -66,7 +66,8 @@ def _query_omie_hourly(range_start_iso, range_stop_iso):
           |> range(start: {range_start_iso}, stop: {range_stop_iso})
           |> filter(fn: (r) => r._measurement == "omie_prices")
           |> filter(fn: (r) => r._field == "price_eur_kwh")
-          |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)
+          // label by window START: the scheduler plans real clock hours
+          |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: "_start")
     ''')
     return {t.replace(minute=0, second=0, microsecond=0): v for t, v in records}
 
@@ -83,7 +84,8 @@ def _query_omie_recent_by_weekday_hour(days=14):
           |> range(start: -{days}d)
           |> filter(fn: (r) => r._measurement == "omie_prices")
           |> filter(fn: (r) => r._field == "price_eur_kwh")
-          |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)
+          // label by window START: the scheduler plans real clock hours
+          |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: "_start")
     ''')
     buckets = {}
     for t, v in records:
@@ -144,6 +146,28 @@ def get_scheduler_data(load_kw, duration_h, lookahead_h=_DEFAULT_LOOKAHEAD_H,
     solar_by_hour = _hourly_solar_kw(get_solar_forecast())
     forecast_by_wh = _query_omie_recent_by_weekday_hour() if use_forecast else {}
 
+    # Wind-based daily price level for days OMIE hasn't published yet. The 14-day
+    # mean alone is blind to weather: after a calm fortnight it prices a windy
+    # day at gas levels (and vice versa). We keep its hourly SHAPE but rescale
+    # each day so its mean matches the wind-estimated OMIE for that date.
+    wind_scale_by_date = {}
+    if use_forecast:
+        try:
+            from wind_forecast import get_wind_outlook
+            for d in get_wind_outlook().get("days", []):
+                if d.get("omie_est") is None:
+                    continue
+                shape = [forecast_by_wh.get((d["weekday"], hh)) for hh in range(24)]
+                shape = [v for v in shape if v is not None]
+                shape_mean = sum(shape) / len(shape) if shape else 0.0
+                if shape_mean > 0:
+                    # omie_est is EUR/MWh, the fallback map is EUR/kWh
+                    wind_scale_by_date[d["date"]] = (d["omie_est"] / 1000.0) / shape_mean
+        except Exception:
+            # Orientative extra only: never let it break the scheduler.
+            _log.exception("scheduler: wind outlook unavailable, using plain 14d mean")
+    wind_days_used = set()
+
     last_real_omie = max(omie_by_hour.keys()) if omie_by_hour else None
 
     # Optional baseline prediction from the consumption model
@@ -179,6 +203,10 @@ def get_scheduler_data(load_kw, duration_h, lookahead_h=_DEFAULT_LOOKAHEAD_H,
         elif use_forecast:
             fallback = forecast_by_wh.get((h.weekday(), h.hour))
             if fallback is not None:
+                scale = wind_scale_by_date.get(h.date().isoformat())
+                if scale is not None:
+                    fallback *= scale
+                    wind_days_used.add(h.date().isoformat())
                 rate_by_hour[h] = _indexed_rate_for(
                     fallback, period, cf, margin, peajes, cargos
                 )
@@ -296,9 +324,16 @@ def get_scheduler_data(load_kw, duration_h, lookahead_h=_DEFAULT_LOOKAHEAD_H,
         msg = ("Només {} finestra avaluable amb OMIE real publicat. "
                "Demà OMIE es publica ~13:30 CET — torna a provar després.").format(real_count)
     elif forecast_count > 0:
-        msg = ("{} finestres amb OMIE real, {} amb estimació històrica "
-               "(mitjana 14d per dia/hora) — marcades com a previsió.").format(
-            real_count, forecast_count)
+        if wind_days_used:
+            msg = ("{} finestres amb OMIE real, {} amb preu estimat segons la previsió "
+                   "de vent (perfil horari dels últims 14 dies, nivell del dia ajustat "
+                   "al vent) — orientatiu, marcades com a previsió. Més enllà de 3 dies "
+                   "no hi ha previsió solar: es compta com a 0.").format(
+                real_count, forecast_count)
+        else:
+            msg = ("{} finestres amb OMIE real, {} amb estimació històrica "
+                   "(mitjana 14d per dia/hora) — marcades com a previsió.").format(
+                real_count, forecast_count)
 
     return {
         "load_kw": load_kw,
@@ -317,5 +352,6 @@ def get_scheduler_data(load_kw, duration_h, lookahead_h=_DEFAULT_LOOKAHEAD_H,
         "baseline_enabled": use_baseline,
         "horizon": horizon_series,
         "now": now.isoformat(),
+        "wind_adjusted_days": sorted(wind_days_used),
         "message": msg,
     }

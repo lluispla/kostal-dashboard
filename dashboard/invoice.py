@@ -4,6 +4,7 @@ import json
 import os
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import fitz  # pymupdf
 
@@ -169,78 +170,114 @@ def parse_invoice_pdf(filepath):
 
 
 def _parse_iberdrola_pdf(text):
-    """Extract billing data from an Iberdrola 3.0TD invoice PDF."""
-    result = {
-        "supplier": "iberdrola",
-        "consumption": {},
-        "rates": {},
-    }
+    """Extract billing data from an Iberdrola 3.0TD "Plan Estable" invoice PDF.
 
-    # Billing period
+    Rewritten 2026-08-25 against the real layout — the previous patterns matched
+    nothing on these PDFs, so every stored Iberdrola month had
+    total_consumption_kwh = 0 and the trends page could only compare euros.
+
+    Two layout traps this handles:
+      * kWh are written with Spanish separators ("7.487,22 kWh"), so the
+        thousands dot must be stripped before the decimal comma.
+      * the meter-reading table at the end can span a WIDER range than the
+        billed period when Iberdrola regularises a previous month (the Jan-2026
+        bill reads 30/11-31/01 while billing 31/12-31/01). Per-period kWh are
+        only trusted when the table's own dates match the billing period —
+        otherwise they are left out rather than silently mixed.
+    """
+    def _num(x):
+        return float(x.replace(".", "").replace(",", "."))
+
+    result = {"supplier": "iberdrola", "consumption": {}, "rates": {}}
+
     period_match = re.search(
-        r"(\d{2}/\d{2}/\d{4})\s*(?:a|al|-)\s*(\d{2}/\d{2}/\d{4})", text
+        r"PERIODO DE FACTURACI[OÓ]N:\s*(\d{2}/\d{2}/\d{4})\s*-\s*(\d{2}/\d{2}/\d{4})",
+        text,
     )
+    if not period_match:  # older/other layouts: fall back to the first date pair
+        period_match = re.search(
+            r"(\d{2}/\d{2}/\d{4})\s*(?:a|al|-)\s*(\d{2}/\d{2}/\d{4})", text
+        )
     if period_match:
         result["billing_start"] = period_match.group(1)
         result["billing_end"] = period_match.group(2)
+    else:
+        result["billing_start"] = ""
+        result["billing_end"] = ""
+
+    days_match = re.search(r"DIAS FACTURADOS:\s*(\d+)", text)
+    if days_match:
+        result["billing_days"] = int(days_match.group(1))
+    elif result["billing_start"]:
         try:
-            d1 = datetime.strptime(period_match.group(1), "%d/%m/%Y")
-            d2 = datetime.strptime(period_match.group(2), "%d/%m/%Y")
+            d1 = datetime.strptime(result["billing_start"], "%d/%m/%Y")
+            d2 = datetime.strptime(result["billing_end"], "%d/%m/%Y")
             result["billing_days"] = (d2 - d1).days
         except ValueError:
             result["billing_days"] = 0
     else:
-        result["billing_start"] = ""
-        result["billing_end"] = ""
         result["billing_days"] = 0
 
-    # Consumption per period
-    for p in range(1, 7):
-        pattern = rf"P{p}[:\s]+[\d.,]+\s*kWh\s*[\d.,]+\s*\u20ac/kWh\s*([\d.,]+)"
+    # Headline consumption: the three labels are emitted before their values.
+    total_match = re.search(
+        r"Consumo total de\s*\n\s*esta factura\.[\s\S]{0,200}?([\d.,]+)\s*kWh", text
+    )
+    result["total_consumption_kwh"] = _num(total_match.group(1)) if total_match else 0.0
+
+    # Per-period active energy from the meter-reading table, with its own dates.
+    per_period = {}
+    table_ok = True
+    for m in re.finditer(
+        r"Energ[ií]a activa P(\d)\s*\n\s*(\d{2}/\d{2}/\d{4})\s*\n[\d.,]+\s*\n"
+        r"\s*(\d{2}/\d{2}/\d{4})\s*\n[\d.,]+\s*\n\s*([\d.,]+)\s*kWh",
+        text,
+    ):
+        if (m.group(2), m.group(3)) != (result["billing_start"], result["billing_end"]):
+            table_ok = False
+        per_period[f"P{m.group(1)}"] = _num(m.group(4))
+    if per_period and table_ok:
+        result["consumption"] = per_period
+    elif per_period:
+        result["consumption_note"] = (
+            "per-period kWh omitted: meter table spans a wider range than the "
+            "billed period (regularisation of a previous month)"
+        )
+
+    maximetre = {}
+    for m in re.finditer(
+        r"Max[ií]metro P(\d)\s*\n\s*\d{2}/\d{2}/\d{4}\s*\n[\d.,]+\s*\n"
+        r"\s*\d{2}/\d{2}/\d{4}\s*\n[\d.,]+\s*\n\s*([\d.,]+)\s*kW",
+        text,
+    ):
+        maximetre[f"P{m.group(1)}"] = _num(m.group(2))
+    if maximetre:
+        result["maximetre"] = maximetre
+
+    for pattern, key in [
+        (r"Total importe potencia[^\n]*\n\s*([\d.,]+)\s*\u20ac", "power_cost"),
+        (r"Impuesto sobre electricidad\s*\n[^\n]*\n\s*([\d.,]+)\s*\u20ac", "electricity_tax"),
+        (r"Alquiler equipos medida\s*\n[^\n]*\n\s*([\d.,]+)\s*\u20ac", "equipment_rental"),
+        (r"Financiaci[oó]n bono social[^\n]*\n[^\n]*\n\s*([\d.,]+)\s*\u20ac", "bono_social"),
+        (r"TOTAL ENERG[IÍ]A\s*\n\s*([\d.,]+)\s*\u20ac", "energy_cost"),
+        (r"IVA\s*\n\s*21 % s/[\d.,]+\s*\u20ac\s*\n\s*([\d.,]+)\s*\u20ac", "iva"),
+        (r"TOTAL IMPORTE FACTURA\s*\n\s*([\d.,]+)\s*\u20ac", "total"),
+    ]:
         m = re.search(pattern, text)
         if m:
-            result["consumption"][f"P{p}"] = float(m.group(1).replace(",", "."))
-            continue
-        pattern2 = rf"P{p}\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)"
-        m2 = re.search(pattern2, text)
-        if m2:
-            result["consumption"][f"P{p}"] = float(m2.group(1).replace(",", "."))
-            result["rates"][f"P{p}"] = float(m2.group(2).replace(",", "."))
+            result[key] = _num(m.group(1))
 
-    # Total consumption
-    total_kwh_match = re.search(
-        r"[Tt]otal\s+[Cc]onsum[oi]\s*:?\s*([\d.,]+)\s*kWh", text
-    )
-    if total_kwh_match:
-        result["total_consumption_kwh"] = float(
-            total_kwh_match.group(1).replace(".", "").replace(",", ".")
-        )
-    else:
-        result["total_consumption_kwh"] = sum(result["consumption"].values())
+    # TOTAL ENERGÍA on these bills bundles taxes/levies; the energy term alone is
+    # the total minus power, taxes and services.
+    if result.get("total") and result.get("power_cost") is not None:
+        net = (result["total"] / 1.21) - result.get("power_cost", 0) \
+            - result.get("electricity_tax", 0) - result.get("equipment_rental", 0) \
+            - result.get("bono_social", 0)
+        result["energy_cost"] = round(net, 2)
 
-    # Monetary amounts
-    for label, key in [
-        (r"[Ee]nerg[ií]a", "energy_cost"),
-        (r"[Pp]otencia", "power_cost"),
-        (r"[Ii]mpuesto\s+[Ee]lectricidad", "electricity_tax"),
-        (r"IVA", "iva"),
-        (r"[Tt]otal\s+[Ff]actura", "total"),
-        (r"[Ee]xcedente|[Ii]nyecci[oó]n|[Cc]ompensaci[oó]n", "injection_income"),
-    ]:
-        m = re.search(rf"{label}.*?([\d.,]+)\s*\u20ac", text)
-        if m:
-            val = m.group(1).replace(".", "").replace(",", ".")
-            try:
-                result[key] = float(val)
-            except ValueError:
-                pass
-
-    # Injection kWh
-    inj_match = re.search(
-        r"[Ee]xcedente|[Ii]nyecci[oó]n.*?([\d.,]+)\s*kWh", text
-    )
-    if inj_match:
-        result["injection_kwh"] = float(inj_match.group(1).replace(",", "."))
+    if result.get("total_consumption_kwh") and result.get("energy_cost"):
+        result["rates"] = {
+            "avg_eur_kwh": round(result["energy_cost"] / result["total_consumption_kwh"], 6)
+        }
 
     return result
 
@@ -357,7 +394,7 @@ def update_calibration(invoice_data):
         "overall": merged_overall,
         "total_calibration_kwh": round(old_kwh + new_kwh, 1),
         "invoices_used": invoices_used,
-        "last_updated": datetime.now().strftime("%Y-%m-%d"),
+        "last_updated": datetime.now(ZoneInfo("Europe/Madrid")).strftime("%Y-%m-%d"),
     }
 
     # Write back to pricing.json

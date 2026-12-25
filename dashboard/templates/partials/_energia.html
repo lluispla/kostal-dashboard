@@ -11,15 +11,19 @@
             <div class="label">Consum total avui</div>
             <div class="description">Energia total consumida (solar + xarxa)</div>
             <div class="value val-navy">
-                <span data-field="energia.consumption_today_kwh" data-fmt="1">{{ "%.1f"|format(d.energia.consumption_today_kwh) }}</span>
+                <span id="today-est-prefix">{{ "~" if d.energia.today_estimated else "" }}</span><span data-field="energia.consumption_today_kwh" data-fmt="1" data-nd>{{ d.energia.consumption_today_kwh|nd("%.1f") }}</span>
                 <span class="unit">kWh</span>
+            </div>
+            <div class="estimate-note" id="today-est-note"
+                 style="{{ '' if d.energia.today_estimated else 'display:none' }}">
+                Estimat: inclou la producci&oacute; modelada de l'inversor que no comunica
             </div>
         </div>
         <div class="kpi-card">
             <div class="label">Des de solar</div>
             <div class="description">Autoconsum directe de la planta fotovoltaica</div>
             <div class="value val-green">
-                <span data-field="energia.from_pv_kwh" data-fmt="1">{{ "%.1f"|format(d.energia.from_pv_kwh) }}</span>
+                <span data-field="energia.from_pv_kwh" data-fmt="1" data-nd>{{ d.energia.from_pv_kwh|nd("%.1f") }}</span>
                 <span class="unit">kWh</span>
             </div>
             <div class="kpi-pct val-green">

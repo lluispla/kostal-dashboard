@@ -47,3 +47,6 @@ invoice-app/invoices/
 *.p12
 credentials.json
 token.json
+
+# Source-file snapshots (git is the backup now)
+dashboard/*.py.bak-*

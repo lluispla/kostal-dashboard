@@ -1748,3 +1748,7 @@ body.kiosk .chart-wrap h3 {
     color: #856404;
     line-height: 1.25;
 }
+
+/* Pla Hivern — horizontal scroll for the decision tables on narrow screens */
+.table-wrap { overflow-x: auto; }
+.table-wrap .data-table { width: 100%; min-width: 520px; }
