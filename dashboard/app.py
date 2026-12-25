@@ -370,6 +370,13 @@ def api_programador():
         return jsonify({"error": str(e)}), 400
 
 
+@app.route("/api/previsio-vent")
+def api_previsio_vent():
+    # Imported lazily like the scheduler: keeps app start-up independent of Open-Meteo.
+    from wind_forecast import get_wind_outlook
+    return jsonify(get_wind_outlook())
+
+
 # ---------------------------------------------------------------------------
 # Consumption model (baseline profiles from history)
 # ---------------------------------------------------------------------------
@@ -383,13 +390,13 @@ def api_consumption_stats():
 @app.route("/api/consumption-model/backfill", methods=["POST"])
 def api_consumption_backfill():
     from consumption_model import backfill_profiles
-    from datetime import date, datetime as _dt, timedelta
+    from datetime import datetime as _dt, timedelta
     payload = request.get_json(silent=True) or {}
     try:
         start = _dt.strptime(payload.get("start", ""), "%Y-%m-%d").date() \
-            if payload.get("start") else date.today() - timedelta(days=60)
+            if payload.get("start") else _cet_now().date() - timedelta(days=60)
         end = _dt.strptime(payload.get("end", ""), "%Y-%m-%d").date() \
-            if payload.get("end") else date.today() - timedelta(days=1)
+            if payload.get("end") else _cet_now().date() - timedelta(days=1)
     except ValueError:
         return jsonify({"error": "Invalid date format, use YYYY-MM-DD"}), 400
     result = backfill_profiles(start, end)

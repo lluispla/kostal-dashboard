@@ -461,3 +461,64 @@ async function runScheduler(ev) {
 document.getElementById('sched-form').addEventListener('submit', runScheduler);
 // Run once on load
 runScheduler();
+
+
+// ---------------------------------------------------------------------------
+// 7-day wind outlook. Independent of the scheduler form: it loads on page open
+// because its job is to answer "which DAY", before the user asks "which hour".
+// ---------------------------------------------------------------------------
+const WIND_LEVELS = {
+    molt_barat: { bg: '#d4edda', fg: '#155724', tag: 'Molt barat' },
+    barat:      { bg: '#e6f4ea', fg: '#1e7e34', tag: 'Barat' },
+    normal:     { bg: '#f5f7fa', fg: '#495057', tag: 'Normal' },
+    car:        { bg: '#fdecea', fg: '#a71d2a', tag: 'Car' },
+};
+const WIND_WEEKDAYS = ['dl', 'dt', 'dc', 'dj', 'dv', 'ds', 'dg'];
+
+async function loadWindOutlook() {
+    const box = document.getElementById('wind-days');
+    const note = document.getElementById('wind-note');
+    if (!box) return;
+    try {
+        const resp = await fetch('/api/previsio-vent');
+        const data = await resp.json();
+        if (data.error || !data.days) {
+            note.textContent = data.error || 'Previsió de vent no disponible.';
+            return;
+        }
+        box.innerHTML = '';
+        for (const d of data.days) {
+            const lv = WIND_LEVELS[d.level] || WIND_LEVELS.normal;
+            const [, m, day] = d.date.split('-');
+            const title = d.offset === 0 ? 'Avui' : d.offset === 1 ? 'Demà' : WIND_WEEKDAYS[d.weekday];
+            // Published price beats any estimate; estimates are marked with "~".
+            const price = d.omie_real !== null
+                ? `<b>${d.omie_real.toFixed(0)}</b> €/MWh <span style="opacity:.7">real</span>`
+                : (d.omie_est !== null ? `~<b>${d.omie_est.toFixed(0)}</b> €/MWh <span style="opacity:.7">est.</span>` : '—');
+            const card = document.createElement('div');
+            card.title = d.label;
+            card.style.cssText = `background:${lv.bg}; color:${lv.fg}; border-radius:8px; padding:0.6rem 0.7rem;` +
+                (d.orientatiu ? ' opacity:0.65;' : '');
+            card.innerHTML =
+                `<div style="font-size:0.78rem;">${title} ${day}/${m}</div>` +
+                `<div style="font-size:1.05rem; font-weight:700; margin:0.15rem 0;">${lv.tag}</div>` +
+                `<div style="height:6px; background:rgba(0,0,0,0.08); border-radius:3px; overflow:hidden;">` +
+                `<div style="height:100%; width:${Math.min(100, d.index * 100 / 0.8).toFixed(0)}%; background:${lv.fg};"></div></div>` +
+                `<div style="font-size:0.75rem; margin-top:0.3rem;">Vent ~${d.wind_gwh} GWh</div>` +
+                `<div style="font-size:0.75rem;">${price}</div>`;
+            box.appendChild(card);
+        }
+        const fit = data.fit || {};
+        const cheap = data.cheap_days.length
+            ? 'Dies ventosos a la vista: ' + data.cheap_days.map(s => s.slice(8) + '/' + s.slice(5, 7)).join(', ') + '. '
+            : 'Cap dia clarament ventós a la vista. ';
+        note.textContent = cheap +
+            (fit.r !== null && fit.r !== undefined
+                ? `Estimació calibrada amb ${fit.n} dies (r = ${fit.r}, error típic ±${fit.resid_eur_mwh} €/MWh). `
+                : '') +
+            `Els dos últims dies (atenuats) són només orientatius. Actualitzat ${data.updated}.`;
+    } catch (e) {
+        note.textContent = 'No s\'ha pogut carregar la previsió de vent.';
+    }
+}
+loadWindOutlook();

@@ -6,7 +6,7 @@
     "indexed": true,
     "contract_formula": {
       "_comment": "PH = 1.015 × [(PHM + Pc + Sc + Dsv + GdO + POsOm) × (1 + Perd) + FE + F] + PTD + CA",
-      "_other_costs_note": "other_costs is period- AND season-dependent. Per-period values back-calculated from FULL-month official meter data + invoice rates (kWh-weighted) via tools/calibrate_other_costs.py. A period may hold a scalar or a {summer, winter} dict resolved by _resolve_cf_other(cf, period, when) with Apr-Sep = summer. P2 is split because the March 2026 fit (0.060458) and the July 2026 fit (0.015609) differ 4x - a single scalar over-priced July energy by ~35 EUR. P1 has only the July (summer) fit; winter P1 falls back to the scalar 0.046108. P6 is the kWh-pooled June+July summer value. P3 (0.0373) is a June/summer fit and P4/P5 are Apr-Jun fits, all still single scalars - they need a winter full-month CSV before they can be split. Scalar other_costs_eur_kwh (0.046108) stays the fallback.",
+      "_other_costs_note": "Auto-calibrated from FE2601055276.pdf + official hourly data (3 periods). Previous: 0.046108",
       "adjustment_multiplier": 1.015,
       "other_costs_eur_kwh": 0.046108,
       "other_costs_eur_kwh_by_period": {
@@ -60,6 +60,11 @@
           "P3": 0.041825,
           "P4": 0.031877,
           "P6": 0.038905
+        },
+        "2026-10": {
+          "P4": 0.03364,
+          "P5": 0.041494,
+          "P6": 0.040794
         }
       },
       "_other_costs_by_month_note": "Per-(month, period) other_costs back-fitted from each invoice's own per-period rate against the full-month official hourly meter curve. These drift month to month (P6: 0.0428 Mar -> 0.0223 Jun) because 'other costs' carries market adjustment components, so no scalar reproduces the whole series. by_month wins for months that have an invoice; other_costs_eur_kwh_by_period is the fallback for months that do not (predictions). Regenerate with tools/fit_other_costs_by_month.py after storing a new invoice.",
@@ -484,6 +489,11 @@
             "P3": 0.041825,
             "P4": 0.031877,
             "P6": 0.038905
+          },
+          "2026-10": {
+            "P4": 0.03364,
+            "P5": 0.041494,
+            "P6": 0.040794
           }
         }
       },
@@ -569,17 +579,16 @@
       "P1": 1.0994,
       "P2": 1.1306,
       "P3": 1.1013,
-      "P4": 1.1238,
-      "P5": 0.9566,
-      "P6": 1.235
+      "P4": 1.1016,
+      "P5": 1.1073,
+      "P6": 1.1835
     },
-    "overall": 1.1542,
-    "total_calibration_kwh": 8734.0,
-    "matched_hours": 2200,
-    "period": "2026-07-01 to 2026-09-30",
-    "last_updated": "2026-10-21",
-    "_note": "Auto-calibrated from official hourly meter data (infoenergia CSV).",
-    "_restored_note": "P5 preservat de la calibracio anterior (0.9566); auto_calibrate_from_official posa None als periodes sense hores a la finestra (jul-set no te P5). Restaurat 2026-10-21."
+    "overall": 1.1327,
+    "total_calibration_kwh": 11091.0,
+    "matched_hours": 2207,
+    "period": "2026-08-01 to 2026-10-31",
+    "last_updated": "2026-11-27",
+    "_note": "Auto-calibrated from official hourly meter data (infoenergia CSV)."
   },
   "calibration_history": [
     {
@@ -647,6 +656,23 @@
       "total_kwh": 8734.0,
       "other_costs": 0.02256,
       "from_invoice": "FE2600901717.pdf"
+    },
+    {
+      "date": "2026-11-27",
+      "period": "2026-08-01 to 2026-10-31",
+      "ksem_overall": 1.1327,
+      "ksem_factors": {
+        "P1": null,
+        "P2": null,
+        "P3": 1.1013,
+        "P4": 1.1016,
+        "P5": 1.1073,
+        "P6": 1.1835
+      },
+      "matched_hours": 2207,
+      "total_kwh": 11091.0,
+      "other_costs": 0.008899,
+      "from_invoice": "FE2601055276.pdf"
     }
   ],
   "_fixed_charges_note": "bono_social raised 0.019121 -> 0.024688 EUR/dia on 2026-08-25, evidenced by invoice FE2600901717 (juliol 2026: '31 dies x 0,024688 EUR/dia = 0,77 EUR'). The old rate held through June (maig 0,59/31d, juny 0,57/30d). The value is a single scalar with no date awareness, so pre-July reconstructions now over-state bo social by ~0,17 EUR/month (<0,02% of the bill) - not worth a date-window override like taxes.iee_reduced_periods. equipment_rental 1,641863 EUR/dia still matches the invoice exactly.",

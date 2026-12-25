@@ -4,6 +4,7 @@ import json
 import os
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import fitz  # pymupdf
 
@@ -393,7 +394,7 @@ def update_calibration(invoice_data):
         "overall": merged_overall,
         "total_calibration_kwh": round(old_kwh + new_kwh, 1),
         "invoices_used": invoices_used,
-        "last_updated": datetime.now().strftime("%Y-%m-%d"),
+        "last_updated": datetime.now(ZoneInfo("Europe/Madrid")).strftime("%Y-%m-%d"),
     }
 
     # Write back to pricing.json

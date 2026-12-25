@@ -40,9 +40,12 @@
         });
 
         // Today's actual production (from historic_power, only today's date)
-        var todayStr = new Date().toISOString().slice(0, 10);
+        // toISOString() is UTC: before 01:00/02:00 Madrid it returned yesterday's date
+        // historic_power timestamps are UTC, so both sides go through the Madrid date
+        function madridDate(d) { return d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }); }
+        var todayStr = madridDate(new Date());
         var actualToday = (data.historic_power || [])
-            .filter(function (p) { return p.x && p.x.slice(0, 10) === todayStr; })
+            .filter(function (p) { return p.x && madridDate(new Date(p.x)) === todayStr; })
             .map(function (p) { return { x: p.x, y: Math.round(p.y / 10) / 100 }; });
 
         chartForecast3d = new Chart(ctx, {

@@ -170,6 +170,21 @@ function updateEstimateMarker(en) {
                 en.offline_inverters.join(', ');
         }
     }
+
+    // Today's totals carry their own flag: the instantaneous value can be
+    // suppressed while the day's figures are still calibrated, and vice versa,
+    // so one marker cannot speak for both.
+    const dayPrefix = document.getElementById('today-est-prefix');
+    const dayNote = document.getElementById('today-est-note');
+    const dayEst = !!(en && en.today_estimated);
+    if (dayPrefix) dayPrefix.textContent = dayEst ? '~' : '';
+    if (dayNote) {
+        dayNote.style.display = dayEst ? '' : 'none';
+        if (dayEst && en.offline_inverters && en.offline_inverters.length) {
+            dayNote.textContent = 'Estimat: inclou la producció modelada del ' +
+                en.offline_inverters.join(', ');
+        }
+    }
 }
 
 function updateInverterBadge(id, inv) {

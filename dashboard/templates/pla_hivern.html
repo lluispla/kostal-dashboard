@@ -51,36 +51,41 @@
     </div>
 
     <div class="kpi-card" style="border:2px solid var(--red); margin-bottom:0.8rem;">
-        <div class="label" style="color:var(--red);">1 &middot; URGENT &mdash; Pujar P1/P2/P3 a 60 kW</div>
+        <div class="label" style="color:var(--red);">1 &middot; URGENT &mdash; Pujar P1&ndash;P5 a 50 kW</div>
         <div style="font-size:0.9rem; line-height:1.6; margin-top:0.4rem;">
-            <strong>Mesurat, no estimat</strong> (KSEM quart-horari jun&ndash;ago 2026, escalat al comptador
-            oficial): la planta arriba a <strong>68,2 kW de c&agrave;rrega bruta</strong> (17/06 11:45 &mdash;
-            26,2 kW de xarxa + 42,1 kW de sol). A l'estiu el sol ho amaga; <strong>al gener, amb el sol a
-            zero, aquests 68 kW surten tots de la xarxa</strong>.
+            <strong>Revisat l'01/12/2026 amb dades reals de novembre</strong> (KSEM quart-horari calibrat + PIKO):
+            punta de xarxa <strong>47,3 kW</strong> (09/11 17:15) i c&agrave;rrega bruta m&agrave;xima
+            <strong>57,1 kW</strong> (06/11 11:30). Els 68,2 kW bruts de l'estiu (17/06, tres impressores escalfant
+            alhora) no s'han repetit.
             <br><br>
-            Dimensionament d'hivern amb aquestes dades, si les puntes cauen en P1
-            (Te = 2,853164 &euro;/kW, i la f&oacute;rmula suma <em>tots</em> els quarts en qu&egrave; et passes):
+            <strong>Regla 3.0TD: P1 &le; P2 &le; &hellip; &le; P6.</strong> Pujar P1&ndash;P3 per sobre de 40 kW
+            obliga a pujar tamb&eacute; P4 i P5 (~3,49 &euro;/kW&middot;mes per sobre de 40).
+            <br><br>
+            Cost des&ndash;feb (puntes en P1/P2, Te 2,853 / 1,758 &euro;/kW), suposant 1/3 de dies foscos i la resta
+            amb el 60% del sol de novembre:
             <table class="data-table" style="margin-top:0.5rem; font-size:0.82rem;">
-                <thead><tr><th>Pc</th><th>quarts &gt;Pc</th><th>exc&eacute;s/mes</th><th>terme pot./mes</th><th>total/mes</th></tr></thead>
+                <thead><tr><th>P1&ndash;P3</th><th>pot&egrave;ncia extra/mes</th><th>exc&eacute;s/mes hivern</th><th>cost anual</th></tr></thead>
                 <tbody>
-                    <tr><td>44</td><td>181</td><td class="val-red">996 &euro;</td><td>+13,6 &euro;</td><td class="val-red">1.010 &euro;</td></tr>
-                    <tr><td>48</td><td>93</td><td class="val-red">462 &euro;</td><td>+20,4 &euro;</td><td class="val-red">482 &euro;</td></tr>
-                    <tr><td>52</td><td>40</td><td>194 &euro;</td><td>+27,2 &euro;</td><td>221 &euro;</td></tr>
-                    <tr style="background:var(--light-grey);"><td><strong>60</strong></td><td>9</td><td><strong>44 &euro;</strong></td><td>+40,8 &euro;</td><td><strong>85 &euro;</strong></td></tr>
+                    <tr><td>36 (actual)</td><td>0 &euro;</td><td class="val-red">~1.090 &euro;</td><td class="val-red">~3.270 &euro;</td></tr>
+                    <tr><td>45</td><td>+29 &euro;</td><td class="val-red">~173 &euro;</td><td>~870 &euro;</td></tr>
+                    <tr><td>48</td><td>+40 &euro;</td><td>~76 &euro;</td><td>~700 &euro;</td></tr>
+                    <tr style="background:var(--light-grey);"><td><strong>50</strong></td><td>+47 &euro;</td><td><strong>~33 &euro;</strong></td><td><strong>~660 &euro;</strong></td></tr>
+                    <tr><td>52</td><td>+54 &euro;</td><td>~12 &euro;</td><td>~680 &euro;</td></tr>
+                    <tr><td>60</td><td>+82 &euro;</td><td>0 &euro;</td><td>~980 &euro;</td></tr>
                 </tbody>
             </table>
-            <br>
-            <strong>Recomanaci&oacute;: 60 kW a P1, P2 i P3</strong> (~75 &euro;/mes de terme de pot&egrave;ncia
-            addicional comptant els tres). Entra dins dels 69 kW de drets &mdash; sense obra.
-            Alternativa sense cost fix: <strong>esglaonar l'arrencada</strong> de les tres impressores, que la
-            punta &eacute;s la fase d'escalfament.
+            <small>Cost anual = terme de pot&egrave;ncia extra &times; 12 + exc&eacute;s &times; 3 mesos (des&ndash;feb).</small>
+            <br><br>
+            <strong>Recomanaci&oacute;: 50 kW a P1, P2, P3, P4 i P5</strong> (P6 es queda a 69). Entra dins dels
+            69 kW de drets &mdash; sense obra. <strong>Condici&oacute;: esglaonar l'arrencada</strong> de les tres
+            impressores: si coincideixen escalfant en P1 un dia fosc (~68 kW), cada quart d'hora costa
+            ~51 &euro; d'exc&eacute;s. Si no es pot garantir, <strong>52 kW</strong>.
             <br><br>
             <strong>P6 ja t&eacute; 69 kW contractats</strong>, o sigui que imprimir de nit no t&eacute; cap risc
             d'exc&eacute;s &mdash; per&ograve; l'energia hi &eacute;s m&eacute;s cara amb el gas marcant preu.
             <br><br>
-            <em>Anul&middot;la</em> tant la recomanaci&oacute; antiga de baixar P1 a 30 kW com la xifra de 48 kW
-            d'una versi&oacute; anterior d'aquesta p&agrave;gina, que es basava en un model d'11 kW per
-            impressora &mdash; la realitat mesurada &eacute;s molt m&eacute;s alta.
+            <em>Substitueix</em> la recomanaci&oacute; anterior de 60 kW (basada en la punta d'estiu de 68 kW).
+            Nom&eacute;s tenim un mes de dades d'hivern: revisar amb les dades de desembre.
         </div>
     </div>
 
@@ -326,11 +331,11 @@ fetch('/api/pla-hivern')
             document.getElementById('pot-p1').textContent = fmt(d.potencia.P1, 0);
             var nota = document.getElementById('pot-nota');
             var card = document.getElementById('pot-card');
-            if (d.potencia.P1 >= 56) {
-                nota.textContent = 'Marge suficient per a 3 impressores';
+            if (d.potencia.P1 >= 50) {
+                nota.textContent = 'Suficient (punta bruta de novembre 57 kW; esglaonar impressores)';
                 card.style.background = 'linear-gradient(135deg,#e8f5e9,#c8e6c9)';
             } else {
-                nota.innerHTML = '<strong>Insuficient</strong> per a 3 simult&agrave;nies (~35,8 kW). Pujar a 60.';
+                nota.innerHTML = '<strong>Insuficient</strong>: puntes de novembre fins a 47 kW de xarxa. Pujar P1&ndash;P5 a 50.';
                 card.style.background = 'linear-gradient(135deg,#ffebee,#ffcdd2)';
             }
         }

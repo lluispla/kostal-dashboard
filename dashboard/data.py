@@ -1487,7 +1487,7 @@ def get_solar_forecast():
     # daily quota) on every 30 s dashboard refresh while it's rate-limiting us.
     if (_forecast_cache["failed_at"]
             and now - _forecast_cache["failed_at"] < _FORECAST_FAIL_BACKOFF):
-        return _forecast_cache["data"] or _empty_forecast()
+        return _stale_forecast(now)
 
     cfg = _load_solar_config()
     is_v2 = cfg["model"] == "v2"
@@ -1500,7 +1500,7 @@ def get_solar_forecast():
     if not planes:
         _log.warning("Solar forecast: no online arrays; returning empty forecast")
         _forecast_cache["failed_at"] = now
-        return _forecast_cache["data"] or _empty_forecast()
+        return _stale_forecast(now)
 
     # Fetch + GTI→power per plane, then sum by timestamp. Every plane queries the
     # same endpoint/timezone/horizon so their 15-min time grids align exactly.
@@ -1521,7 +1521,7 @@ def get_solar_forecast():
             merged[t_str] = merged.get(t_str, 0.0) + w
     if not any_ok:
         _forecast_cache["failed_at"] = now
-        return _forecast_cache["data"] or _empty_forecast()
+        return _stale_forecast(now)
 
     today_str = now.strftime("%Y-%m-%d")
     tomorrow_str = (now + timedelta(days=1)).strftime("%Y-%m-%d")
@@ -1564,6 +1564,29 @@ def get_solar_forecast():
     _forecast_cache["fetched"] = now
     _forecast_cache["failed_at"] = None
     return result
+
+
+def _stale_forecast(now):
+    """Cached forecast to serve when Open-Meteo can't be reached.
+
+    Why: the cache is sliced into today/tomorrow/day3 at fetch time. If the
+    fetch fails after midnight, the cached "today" is really yesterday and the
+    chart drew yesterday's curve a day to the left of the real generation
+    (seen 20/12/2026 after a single Open-Meteo 503). Re-slice by the dates the
+    points actually carry, so an old forecast still lands on the right day.
+    """
+    data = _forecast_cache["data"]
+    if data is None:
+        return _empty_forecast()
+    points = (data.get("forecast_today", []) + data.get("forecast_tomorrow", [])
+              + data.get("forecast_day3", []))
+    out = _empty_forecast()
+    for offset, name in enumerate(("today", "tomorrow", "day3")):
+        day = (now + timedelta(days=offset)).strftime("%Y-%m-%d")
+        pts = [pt for pt in points if pt["x"].startswith(day)]
+        out[f"forecast_{name}"] = pts
+        out[f"total_{name}_kwh"] = round(sum(pt["y"] for pt in pts) * 0.25 / 1000, 1)
+    return out
 
 
 def _empty_forecast():
@@ -3680,7 +3703,7 @@ def get_pla_hivern_data():
 
     cp = pricing.get("contracted_power_kw", {})
     out["potencia"] = {"P1": cp.get("P1"), "P2": cp.get("P2"), "P6": cp.get("P6")}
-    out["potencia_ok"] = (cp.get("P1") or 0) >= 56  # 68 kW gross measured; 60 kW is the sizing target
+    out["potencia_ok"] = (cp.get("P1") or 0) >= 50  # Nov-2026 data: 57 kW gross peak; 50 kW + staggered printers is the cost optimum
 
     try:
         from invoice import list_invoices
@@ -3697,9 +3720,13 @@ def get_pla_hivern_data():
     except Exception:
         _log.exception("pla hivern: could not read invoices")
 
-    today = date.today()
-    nov = date(today.year if today.month < 11 else today.year + 1, 11, 1)
-    out["dies_fins_novembre"] = (nov - today).days
+    today = _cet_now().date()  # container is UTC; date.today() lags Madrid after midnight
+    if today.month == 11:
+        # Already in November: the countdown is over, not 365 days to the next one
+        out["dies_fins_novembre"] = 0
+    else:
+        nov = date(today.year if today.month < 11 else today.year + 1, 11, 1)
+        out["dies_fins_novembre"] = (nov - today).days
     return out
 
 
