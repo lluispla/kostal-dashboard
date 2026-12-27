@@ -24,7 +24,7 @@
             <div class="label">Generació planta ara</div>
             <div class="description">Potència AC total dels dos inversors (PIKO 15 + CI 50)</div>
             <div class="value val-blue">
-                <span data-field="energia.plant_power_w" data-fmt="0">{{ "%.0f"|format(d.energia.plant_power_w) }}</span>
+                <span data-field="energia.plant_power_w" data-fmt="0">{{ d.energia.plant_power_w|num(0) }}</span>
                 <span class="unit">W</span>
             </div>
         </div>
@@ -47,7 +47,7 @@
             <div class="label">Cost total avui (pre-IVA)</div>
             <div class="description">Percentil {{ pct }} vs últims 30 dies ({{ sample }} dies, mateixa hora)</div>
             <div class="value {% if pct <= 25 %}val-green{% elif pct <= 75 %}val-yellow{% else %}val-red{% endif %}">
-                <span data-field="economia.total_cost_today" data-fmt="2">{{ "%.2f"|format(d.economia.total_cost_today) }}</span>
+                <span data-field="economia.total_cost_today" data-fmt="2">{{ d.economia.total_cost_today|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -55,7 +55,7 @@
             <div class="label">Benefici solar avui</div>
             <div class="description">Estalvi autoconsum + compensació excedents</div>
             <div class="value val-blue">
-                <span data-field="economia.total_benefit_today" data-fmt="2">{{ "%.2f"|format(d.economia.total_benefit_today) }}</span>
+                <span data-field="economia.total_benefit_today" data-fmt="2">{{ d.economia.total_benefit_today|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>

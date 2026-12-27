@@ -75,16 +75,16 @@
         document.getElementById('kpi-self').textContent = fmt(summary.self_consumption_pct);
         document.getElementById('kpi-omie').textContent =
             summary.avg_indexed_eur_kwh !== undefined
-                ? summary.avg_indexed_eur_kwh.toFixed(4)
+                ? fmtNum(summary.avg_indexed_eur_kwh, 4)
                 : '--';
         var effectiveCost = '--';
         if (summary.total_import_kwh > 0 && summary.total_import_cost !== undefined) {
-            effectiveCost = (summary.total_import_cost / summary.total_import_kwh).toFixed(4);
+            effectiveCost = fmtNum(summary.total_import_cost / summary.total_import_kwh, 4);
         }
         document.getElementById('kpi-effective').textContent = effectiveCost;
         document.getElementById('kpi-indexed-avg').textContent =
             summary.avg_indexed_eur_kwh !== undefined
-                ? summary.avg_indexed_eur_kwh.toFixed(4)
+                ? fmtNum(summary.avg_indexed_eur_kwh, 4)
                 : '--';
     }
 
@@ -123,7 +123,7 @@
                 plugins: {
                     zoom: zoomOptions,
                     legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
-                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + ' kWh'; } } },
+                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 1) + ' kWh'; } } },
                 },
             },
         });
@@ -182,7 +182,7 @@
                 plugins: {
                     zoom: zoomOptions,
                     legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
-                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + ' kWh'; } } },
+                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 1) + ' kWh'; } } },
                 },
             },
         });
@@ -214,12 +214,12 @@
                 interaction: { mode: 'index', intersect: false },
                 scales: {
                     x: { type: 'time', time: { unit: timeUnit(data.granularity), tooltipFormat: data.granularity === '1h' ? 'dd/MM HH:mm' : 'dd/MM/yyyy', displayFormats: { hour: 'HH:mm', day: 'dd/MM' } }, grid: { display: false } },
-                    y: { position: 'right', ticks: { callback: function (v) { return v.toFixed(4) + ' €/kWh'; } }, grid: { color: '#f0f0f0' } },
+                    y: { position: 'right', ticks: { callback: function (v) { return fmtNum(v, 4) + ' €/kWh'; } }, grid: { color: '#f0f0f0' } },
                 },
                 plugins: {
                     zoom: zoomOptions,
                     legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
-                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(4) + ' €/kWh'; } } },
+                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 4) + ' €/kWh'; } } },
                 },
             },
         });
@@ -249,12 +249,12 @@
                 interaction: { mode: 'index', intersect: false },
                 scales: {
                     x: { type: 'time', time: { unit: timeUnit(data.granularity), tooltipFormat: data.granularity === '1h' ? 'dd/MM HH:mm' : 'dd/MM/yyyy', displayFormats: { hour: 'HH:mm', day: 'dd/MM' } }, grid: { display: false } },
-                    y: { position: 'right', ticks: { callback: function (v) { return v.toFixed(4) + ' €/kWh'; } }, grid: { color: '#f0f0f0' } },
+                    y: { position: 'right', ticks: { callback: function (v) { return fmtNum(v, 4) + ' €/kWh'; } }, grid: { color: '#f0f0f0' } },
                 },
                 plugins: {
                     zoom: zoomOptions,
                     legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
-                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(4) + ' €/kWh'; } } },
+                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 4) + ' €/kWh'; } } },
                 },
             },
         });
@@ -314,13 +314,13 @@
                     x: { grid: { display: false } },
                     y: {
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(3) + ' €'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 3) + ' €'; } },
                         grid: { color: '#f0f0f0' },
                         title: { display: true, text: '€/kWh' },
                     },
                     y1: {
                         position: 'left',
-                        ticks: { callback: function (v) { return v.toFixed(0) + ' kWh'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 0) + ' kWh'; } },
                         grid: { display: false },
                         title: { display: true, text: 'kWh' },
                     },
@@ -330,8 +330,8 @@
                     tooltip: {
                         callbacks: {
                             label: function (ctx) {
-                                if (ctx.datasetIndex === 0) return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(4) + ' €/kWh';
-                                return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + ' kWh';
+                                if (ctx.datasetIndex === 0) return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 4) + ' €/kWh';
+                                return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 1) + ' kWh';
                             },
                         },
                     },
@@ -397,7 +397,7 @@
                 plugins: {
                     zoom: zoomOptions,
                     legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
-                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + ' V'; } } },
+                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 1) + ' V'; } } },
                 },
             },
         });

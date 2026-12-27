@@ -109,7 +109,7 @@
                                 return dd + '/' + mm + ' ' + hh + ':' + mi;
                             },
                             label: function (ctx) {
-                                return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(2) + ' kW';
+                                return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 2) + ' kW';
                             },
                         },
                     },
@@ -182,7 +182,7 @@
                     tooltip: {
                         callbacks: {
                             label: function (ctx) {
-                                return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + ' kWh';
+                                return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 1) + ' kWh';
                             },
                         },
                     },
@@ -230,7 +230,7 @@
                     },
                     y: {
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(4) + ' \u20ac'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 4) + ' \u20ac'; } },
                         grid: { color: '#f0f0f0' },
                     },
                 },
@@ -247,7 +247,7 @@
                                 return dd + '/' + mm + ' ' + hh + ':00';
                             },
                             label: function (ctx) {
-                                return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(4) + ' \u20ac/kWh';
+                                return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 4) + ' \u20ac/kWh';
                             },
                         },
                     },
@@ -315,7 +315,7 @@
         // Accuracy
         if (acc !== null && acc !== undefined) {
             paras.push(
-                'La precisi\u00f3 mitjana del model de previsi\u00f3 \u00e9s del <strong>' + acc.toFixed(1) +
+                'La precisi\u00f3 mitjana del model de previsi\u00f3 \u00e9s del <strong>' + fmtNum(acc, 1) +
                 '%</strong>. ' +
                 (acc > 85
                     ? 'El model \u00e9s fiable i les prediccions s\u00f3n \u00fatils per a la planificaci\u00f3.'

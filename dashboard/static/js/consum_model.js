@@ -50,7 +50,7 @@ async function loadHeatmap() {
                     html += `<td class="hm-cell hm-na" title="sense dades"></td>`;
                 } else {
                     const bg = hmColor(c.median, maxV);
-                    html += `<td class="hm-cell" style="background:${bg};" title="${c.median} kW (${c.samples} mostres)">${c.median.toFixed(1)}</td>`;
+                    html += `<td class="hm-cell" style="background:${bg};" title="${c.median} kW (${c.samples} mostres)">${fmtNum(c.median, 1)}</td>`;
                 }
             }
             tr.innerHTML = html;
@@ -65,7 +65,7 @@ async function loadHeatmap() {
                 if (c.median != null) { sum += c.median; n++; }
             }
         }
-        document.getElementById('kpi-avg-base').textContent = n > 0 ? (sum/n).toFixed(2) : '--';
+        document.getElementById('kpi-avg-base').textContent = n > 0 ? fmtNum(sum/n, 2) : '--';
         loading.hidden = true;
         table.hidden = false;
     } catch (e) {

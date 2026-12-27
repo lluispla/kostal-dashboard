@@ -83,11 +83,11 @@ const bestWindowPlugin = {
         const lines = [
             `Finestra recomanada: ${_hm(best.start)}→${_hm(best.end)}`,
             `${opts.duration || hrs.length} h · xarxa ${best.grid_kwh} kWh · solar ${best.solar_kwh} kWh`,
-            `Total ${best.total_cost_eur.toFixed(2)} € (IEE + IVA)`,
+            `Total ${fmtNum(best.total_cost_eur, 2)} € (IEE + IVA)`,
         ];
         if (last) {
             const lh1 = new Date(new Date(last.hour).getTime() + 3600 * 1000).toISOString();
-            lines.push(`darrera hora ${_hm(last.hour)}–${_hm(lh1)} @ ${last.rate_eur_kwh.toFixed(3)} €/kWh`);
+            lines.push(`darrera hora ${_hm(last.hour)}–${_hm(lh1)} @ ${fmtNum(last.rate_eur_kwh, 3)} €/kWh`);
         }
 
         ctx.save();
@@ -126,7 +126,7 @@ if (typeof Chart !== 'undefined' && Chart.register) {
     Chart.register(periodBandsPlugin, bestWindowPlugin);
 }
 
-function fmtMoney(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+function fmtMoney(v) { return fmtNum(v, 2); }
 
 function renderKpis(data) {
     const kpis = document.getElementById('sched-kpis');
@@ -140,7 +140,7 @@ function renderKpis(data) {
     const total = data.best.solar_kwh + data.best.grid_kwh;
     const pct = total > 0 ? Math.round(data.best.solar_kwh / total * 100) : 0;
     document.getElementById('kpi-solar-pct').textContent = pct;
-    document.getElementById('kpi-solar-kwh').textContent = data.best.solar_kwh.toFixed(1);
+    document.getElementById('kpi-solar-kwh').textContent = fmtNum(data.best.solar_kwh, 1);
 }
 
 function renderScheduleChart(data) {
@@ -270,9 +270,9 @@ function renderBestDetail(data) {
         tr.innerHTML = `
             <td>${hrLabel}</td>
             <td><span style="display:inline-block; width:12px; height:12px; background:${PERIOD_COLORS[h.period] || '#999'}; border-radius:50%; margin-right:6px;"></span>${h.period}</td>
-            <td>${h.rate_eur_kwh.toFixed(4)}</td>
-            <td>${h.solar_kw.toFixed(2)}</td>
-            <td>${h.grid_kw.toFixed(2)}</td>
+            <td>${fmtNum(h.rate_eur_kwh, 4)}</td>
+            <td>${fmtNum(h.solar_kw, 2)}</td>
+            <td>${fmtNum(h.grid_kw, 2)}</td>
             <td>${fmtMoney(h.cost_eur)}</td>
         `;
         tbody.appendChild(tr);
@@ -493,8 +493,8 @@ async function loadWindOutlook() {
             const title = d.offset === 0 ? 'Avui' : d.offset === 1 ? 'Demà' : WIND_WEEKDAYS[d.weekday];
             // Published price beats any estimate; estimates are marked with "~".
             const price = d.omie_real !== null
-                ? `<b>${d.omie_real.toFixed(0)}</b> €/MWh <span style="opacity:.7">real</span>`
-                : (d.omie_est !== null ? `~<b>${d.omie_est.toFixed(0)}</b> €/MWh <span style="opacity:.7">est.</span>` : '—');
+                ? `<b>${fmtNum(d.omie_real, 0)}</b> €/MWh <span style="opacity:.7">real</span>`
+                : (d.omie_est !== null ? `~<b>${fmtNum(d.omie_est, 0)}</b> €/MWh <span style="opacity:.7">est.</span>` : '—');
             const card = document.createElement('div');
             card.title = d.label;
             card.style.cssText = `background:${lv.bg}; color:${lv.fg}; border-radius:8px; padding:0.6rem 0.7rem;` +

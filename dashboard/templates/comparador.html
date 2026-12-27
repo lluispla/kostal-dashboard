@@ -455,7 +455,7 @@
                         tooltip: {
                             callbacks: {
                                 label: function(ctx) {
-                                    return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(2) + ' \u20ac';
+                                    return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 2) + ' \u20ac';
                                 }
                             }
                         }
@@ -464,7 +464,7 @@
                         x: { grid: { display: false }, ticks: { color: '#6c757d' } },
                         y: {
                             title: { display: true, text: 'EUR/mes (sense IVA)' },
-                            ticks: { color: '#6c757d', callback: function(v) { return v.toFixed(0) + ' \u20ac'; } },
+                            ticks: { color: '#6c757d', callback: function(v) { return fmtNum(v, 0) + ' \u20ac'; } },
                             grid: { color: '#f0f0f0' },
                         },
                     },
@@ -480,8 +480,8 @@
         .then(function(d) {
             if (!d.history || d.history.length === 0) return;
             document.getElementById('calibration-section').style.display = '';
-            document.getElementById('cal-current-oc').textContent = d.current_other_costs.toFixed(4);
-            document.getElementById('cal-current-ksem').textContent = d.current_ksem_overall.toFixed(3);
+            document.getElementById('cal-current-oc').textContent = fmtNum(d.current_other_costs, 4);
+            document.getElementById('cal-current-ksem').textContent = fmtNum(d.current_ksem_overall, 3);
             document.getElementById('cal-count').textContent = d.history.length;
 
             var labels = [], oc = [], ksem = [];
@@ -529,7 +529,7 @@
                         y: {
                             title: { display: true, text: 'Other costs (EUR/kWh)' },
                             beginAtZero: true,
-                            ticks: { callback: function(v) { return v.toFixed(3); } },
+                            ticks: { callback: function(v) { return fmtNum(v, 3); } },
                         },
                         y1: {
                             position: 'right',

@@ -115,7 +115,7 @@ function _initGen(data) {
             scales: { x: _powerXAxis(), y: {
                 position: 'right',
                 beginAtZero: true,
-                ticks: { color: '#6c757d', callback: v => (v/1000).toFixed(0) + ' kW' },
+                ticks: { color: '#6c757d', callback: v => fmtNum(v/1000, 0) + ' kW' },
                 grid: { color: '#f0f0f0' },
             }},
         }
@@ -170,7 +170,7 @@ function _initCons(data, estData) {
             scales: { x: _powerXAxis(), y: {
                 position: 'right',
                 beginAtZero: true,
-                ticks: { color: '#6c757d', callback: v => (v/1000).toFixed(0) + ' kW' },
+                ticks: { color: '#6c757d', callback: v => fmtNum(v/1000, 0) + ' kW' },
                 grid: { color: '#f0f0f0' },
             }},
         }
@@ -214,7 +214,7 @@ function _initGrid(data) {
             },
             scales: { x: _powerXAxis(), y: {
                 position: 'right',
-                ticks: { color: '#6c757d', callback: v => (v/1000).toFixed(0) + ' kW' },
+                ticks: { color: '#6c757d', callback: v => fmtNum(v/1000, 0) + ' kW' },
                 grid: { color: '#f0f0f0' },
             }},
         }
@@ -277,7 +277,7 @@ function _initVoltage(l1, l2, l3) {
             maintainAspectRatio: false,
             plugins: {
                 legend: { display: true, position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
-                tooltip: { callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y.toFixed(1) + ' V' } },
+                tooltip: { callbacks: { label: c => c.dataset.label + ': ' + fmtNum(c.parsed.y, 1) + ' V' } },
             },
             scales: {
                 x: _powerXAxis(),
@@ -343,7 +343,7 @@ function initYield30d(data) {
                             const d = new Date(items[0].parsed.x);
                             return d.toLocaleDateString('ca', { day: 'numeric', month: 'short' });
                         },
-                        label: function(ctx) { return ctx.parsed.y.toFixed(1) + ' kWh'; }
+                        label: function(ctx) { return fmtNum(ctx.parsed.y, 1) + ' kWh'; }
                     }
                 }
             },
@@ -441,13 +441,13 @@ function initOmieHourly(mercat) {
                             const d = new Date(items[0].parsed.x);
                             return d.toLocaleTimeString('ca', { hour: '2-digit', minute: '2-digit' });
                         },
-                        label: function(ctx) { return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(4) + ' EUR/kWh'; }
+                        label: function(ctx) { return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 4) + ' EUR/kWh'; }
                     }
                 }
             },
             scales: {
                 x: { type: 'time', time: { unit: 'hour', displayFormats: { hour: 'HH:mm' } }, grid: { display: false }, ticks: { color: '#6c757d' } },
-                y: { position: 'right', ticks: { color: '#6c757d', callback: v => v.toFixed(3) }, grid: { color: '#f0f0f0' } }
+                y: { position: 'right', ticks: { color: '#6c757d', callback: v => fmtNum(v, 3) }, grid: { color: '#f0f0f0' } }
             }
         }
     });
@@ -592,10 +592,10 @@ function _updateGaugeText(key, voltage) {
     var valEl = document.getElementById('gauge-val-' + key);
     var hwmEl = document.getElementById('gauge-hwm-' + key);
     if (valEl) {
-        valEl.textContent = voltage.toFixed(1) + ' V';
+        valEl.textContent = fmtNum(voltage, 1) + ' V';
         valEl.style.color = _gaugeColor(voltage);
     }
-    if (hwmEl) hwmEl.textContent = 'Màx: ' + gaugeHWM[key].toFixed(1) + ' V';
+    if (hwmEl) hwmEl.textContent = 'Màx: ' + fmtNum(gaugeHWM[key], 1) + ' V';
 }
 
 /* -- 4. Compensació gauge (half-circle doughnut) ------------------------- */
@@ -776,7 +776,7 @@ function initMaximetreChart(maximetre) {
                 legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
                 tooltip: {
                     callbacks: {
-                        label: function(ctx) { return ctx.dataset.label + ': ' + ctx.parsed.x.toFixed(1) + ' kW'; }
+                        label: function(ctx) { return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.x, 1) + ' kW'; }
                     }
                 }
             },
@@ -834,7 +834,7 @@ function initBatteryChart(bateria) {
                             var d = new Date(items[0].parsed.x);
                             return d.toLocaleTimeString('ca', { hour: '2-digit', minute: '2-digit' });
                         },
-                        label: function(ctx) { return 'SOC: ' + ctx.parsed.y.toFixed(1) + '%'; }
+                        label: function(ctx) { return 'SOC: ' + fmtNum(ctx.parsed.y, 1) + '%'; }
                     }
                 }
             },

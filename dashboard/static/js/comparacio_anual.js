@@ -228,7 +228,7 @@
                         callbacks: {
                             label: function (ctx) {
                                 var v = ctx.parsed.y;
-                                return ctx.dataset.label + ': ' + (v !== null ? v.toFixed(1) : '--') + ' ' + yLabel;
+                                return ctx.dataset.label + ': ' + (v !== null ? fmtNum(v, 1) : '--') + ' ' + yLabel;
                             }
                         }
                     }

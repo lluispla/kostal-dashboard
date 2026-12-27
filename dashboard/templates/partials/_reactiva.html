@@ -11,7 +11,7 @@
             <div class="label">Penalitzaci&oacute; estimada mes</div>
             <div class="description">Per exc&eacute;s de reactiva sobre el 33% de l'activa (cos &phi; &lt; 0,95)</div>
             <div class="value {% if d.reactiva.total_penalty_eur > 0 %}val-red{% else %}val-green{% endif %}">
-                <span data-field="reactiva.total_penalty_eur" data-fmt="2">{{ "%.2f"|format(d.reactiva.total_penalty_eur) }}</span>
+                <span data-field="reactiva.total_penalty_eur" data-fmt="2">{{ d.reactiva.total_penalty_eur|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -47,10 +47,10 @@
                 {% set pd = d.reactiva.periods[p] %}
                 <tr>
                     <td><span class="period-badge">{{ p }}</span></td>
-                    <td style="font-weight:600;">{{ "%.4f"|format(pd.cos_phi) }}</td>
-                    <td>{{ "%.1f"|format(pd.reactive_pct) }}%</td>
-                    <td>{{ "%.1f"|format(pd.active_kwh) }}</td>
-                    <td>{{ "%.1f"|format(pd.reactive_kvarh) }}</td>
+                    <td style="font-weight:600;">{{ pd.cos_phi|num(4) }}</td>
+                    <td>{{ pd.reactive_pct|num(1) }}%</td>
+                    <td>{{ pd.active_kwh|num(1) }}</td>
+                    <td>{{ pd.reactive_kvarh|num(1) }}</td>
                     <td>
                         {% if pd.cos_phi >= 0.98 %}
                         <span class="status-badge status-ok">Excel&middot;lent</span>
@@ -61,7 +61,7 @@
                         {% endif %}
                     </td>
                     <td style="font-weight:600; {% if pd.penalty_eur > 0 %}color:var(--red);{% endif %}">
-                        {{ "%.2f"|format(pd.penalty_eur) }}
+                        {{ pd.penalty_eur|num(2) }}
                     </td>
                 </tr>
                 {% endfor %}

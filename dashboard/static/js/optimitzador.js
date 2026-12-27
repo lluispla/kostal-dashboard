@@ -34,13 +34,13 @@
         var wdOpt = d.stats_weekday[String(d.optimal_weekday)] ? d.stats_weekday[String(d.optimal_weekday)].mean : 0;
         var we22 = d.stats_weekend['22'] ? d.stats_weekend['22'].mean : 0;
         var weOpt = d.stats_weekend[String(d.optimal_weekend)] ? d.stats_weekend[String(d.optimal_weekend)].mean : 0;
-        document.getElementById('kpi-saving-wd').textContent = (wd22 - wdOpt).toFixed(2);
-        document.getElementById('kpi-saving-we').textContent = (we22 - weOpt).toFixed(2);
+        document.getElementById('kpi-saving-wd').textContent = fmtNum(wd22 - wdOpt, 2);
+        document.getElementById('kpi-saving-we').textContent = fmtNum(we22 - weOpt, 2);
 
         // Info
         document.getElementById('info-kw').textContent = d.mjf_kw;
-        document.getElementById('info-cal').textContent = d.cal_factor.toFixed(2);
-        document.getElementById('info-cal-kw').textContent = (d.mjf_kw * d.cal_factor).toFixed(1);
+        document.getElementById('info-cal').textContent = fmtNum(d.cal_factor, 2);
+        document.getElementById('info-cal-kw').textContent = fmtNum(d.mjf_kw * d.cal_factor, 1);
         document.getElementById('info-range').textContent = d.date_range[0] + ' \u2192 ' + d.date_range[1];
         document.getElementById('info-days').textContent = d.total_days;
 
@@ -118,16 +118,16 @@
             var s = stats[String(h)];
             if (!s) continue;
             var w = wins[String(h)] || 0;
-            var pct = total > 0 ? (w / total * 100).toFixed(1) : '0.0';
+            var pct = total > 0 ? fmtNum(w / total * 100, 1) : '0.0';
             var cls = h === optimal ? ' style="background:rgba(40,167,69,0.12); font-weight:700;"' : (h === 22 ? ' style="background:rgba(230,57,70,0.08);"' : '');
             var marker = h === optimal ? ' \u2605' : (h === 22 ? ' (actual)' : '');
             tbody.innerHTML += '<tr' + cls + '><td>' + pad(h) + ':00' + marker + '</td>'
-                + '<td>' + s.mean.toFixed(2) + '</td>'
-                + '<td>' + s.median.toFixed(2) + '</td>'
-                + '<td>' + s.std.toFixed(2) + '</td>'
-                + '<td>' + s.p5.toFixed(2) + '</td>'
-                + '<td>' + s.p95.toFixed(2) + '</td>'
-                + '<td>[' + s.ci_low.toFixed(2) + ' - ' + s.ci_high.toFixed(2) + ']</td>'
+                + '<td>' + fmtNum(s.mean, 2) + '</td>'
+                + '<td>' + fmtNum(s.median, 2) + '</td>'
+                + '<td>' + fmtNum(s.std, 2) + '</td>'
+                + '<td>' + fmtNum(s.p5, 2) + '</td>'
+                + '<td>' + fmtNum(s.p95, 2) + '</td>'
+                + '<td>[' + fmtNum(s.ci_low, 2) + ' - ' + fmtNum(s.ci_high, 2) + ']</td>'
                 + '<td>' + w + ' (' + pct + '%)</td></tr>';
         }
     }
@@ -148,7 +148,7 @@
             showHours.forEach(function (h) {
                 var val = m.means[String(h)];
                 var cls = h === m.best ? ' style="background:rgba(40,167,69,0.15); font-weight:700;"' : '';
-                tbody += '<td' + cls + '>' + (val !== null ? val.toFixed(2) : 'n/a') + '</td>';
+                tbody += '<td' + cls + '>' + (val !== null ? fmtNum(val, 2) : 'n/a') + '</td>';
             });
             tbody += '<td><strong>' + pad(m.best) + ':00</strong></td></tr>';
         });

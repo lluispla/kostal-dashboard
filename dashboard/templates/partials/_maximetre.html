@@ -11,7 +11,7 @@
             <div class="label">Estalvi potencial anual</div>
             <div class="description">Reduint pot&egrave;ncia als valors recomanats</div>
             <div class="value {% if d.maximetre.savings_annual > 0 %}val-green{% else %}val-muted{% endif %}">
-                <span data-field="maximetre.savings_annual" data-fmt="2">{{ "%.2f"|format(d.maximetre.savings_annual) }}</span>
+                <span data-field="maximetre.savings_annual" data-fmt="2">{{ d.maximetre.savings_annual|num(2) }}</span>
                 <span class="unit">&euro;/any</span>
             </div>
         </div>
@@ -49,20 +49,20 @@
                 {% set pd = d.maximetre.periods[p] %}
                 <tr>
                     <td><span class="period-badge">{{ p }}</span><br><span style="font-size:0.72rem; color:var(--muted); white-space:nowrap;">{{ period_desc[p] }}</span></td>
-                    <td>{{ "%.1f"|format(pd.contracted_kw) }}</td>
-                    <td>{{ "%.1f"|format(pd.actual_max_kw) }}</td>
+                    <td>{{ pd.contracted_kw|num(1) }}</td>
+                    <td>{{ pd.actual_max_kw|num(1) }}</td>
                     <td>
                         {% if pd.utilisation_pct > 85 %}
-                        <span style="color: var(--red); font-weight:700;">{{ "%.1f"|format(pd.utilisation_pct) }}%</span>
+                        <span style="color: var(--red); font-weight:700;">{{ pd.utilisation_pct|num(1) }}%</span>
                         {% elif pd.utilisation_pct > 50 %}
-                        <span style="color: var(--yellow); font-weight:600;">{{ "%.1f"|format(pd.utilisation_pct) }}%</span>
+                        <span style="color: var(--yellow); font-weight:600;">{{ pd.utilisation_pct|num(1) }}%</span>
                         {% else %}
-                        <span style="color: var(--green);">{{ "%.1f"|format(pd.utilisation_pct) }}%</span>
+                        <span style="color: var(--green);">{{ pd.utilisation_pct|num(1) }}%</span>
                         {% endif %}
                     </td>
-                    <td>{{ "%.1f"|format(pd.recommended_kw) }}</td>
+                    <td>{{ pd.recommended_kw|num(1) }}</td>
                     <td style="font-weight:600; {% if pd.saving_annual > 0 %}color:var(--green);{% endif %}">
-                        {{ "%.2f"|format(pd.saving_annual) }}
+                        {{ pd.saving_annual|num(2) }}
                     </td>
                 </tr>
                 {% endfor %}

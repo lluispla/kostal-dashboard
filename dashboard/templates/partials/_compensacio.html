@@ -10,7 +10,7 @@
             <div class="label">Cost energia importada (mes)</div>
             <div class="description">Import mensual a preu indexat horari</div>
             <div class="value val-red">
-                <span data-field="compensacio.energy_cost" data-fmt="2">{{ "%.2f"|format(d.compensacio.energy_cost) }}</span>
+                <span data-field="compensacio.energy_cost" data-fmt="2">{{ d.compensacio.energy_cost|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -19,7 +19,7 @@
             <div class="label">Excedent brut (mes)</div>
             <div class="description">Valor total excedent a preu OMIE spot</div>
             <div class="value val-green">
-                <span data-field="compensacio.surplus_raw" data-fmt="2">{{ "%.2f"|format(d.compensacio.surplus_raw) }}</span>
+                <span data-field="compensacio.surplus_raw" data-fmt="2">{{ d.compensacio.surplus_raw|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -28,7 +28,7 @@
             <div class="label">Compensat (mes)</div>
             <div class="description">m&iacute;n(excedent, cost energia) &mdash; m&agrave;xim dedu&iuml;ble</div>
             <div class="value val-blue">
-                <span data-field="compensacio.compensated" data-fmt="2">{{ "%.2f"|format(d.compensacio.compensated) }}</span>
+                <span data-field="compensacio.compensated" data-fmt="2">{{ d.compensacio.compensated|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -37,7 +37,7 @@
             <div class="label">Malbaratat (mes)</div>
             <div class="description">Excedent que supera el l&iacute;mit de compensaci&oacute;</div>
             <div class="value {% if d.compensacio.wasted > 0 %}val-red{% else %}val-green{% endif %}">
-                <span data-field="compensacio.wasted" data-fmt="2">{{ "%.2f"|format(d.compensacio.wasted) }}</span>
+                <span data-field="compensacio.wasted" data-fmt="2">{{ d.compensacio.wasted|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -52,11 +52,11 @@
             </div>
             <div style="margin-top: 0.5rem;">
                 <span style="font-size: 1.8rem; font-weight: 700;" id="compensacio-ratio-val"
-                      data-field="compensacio.ratio_pct" data-fmt="1">{{ "%.1f"|format(d.compensacio.ratio_pct) }}</span>
+                      data-field="compensacio.ratio_pct" data-fmt="1">{{ d.compensacio.ratio_pct|num(1) }}</span>
                 <span style="font-size: 0.9rem; color: var(--muted);">%</span>
             </div>
             <div style="font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem;">
-                Aprofitament: <span data-field="compensacio.aprofitament_pct" data-fmt="1">{{ "%.1f"|format(d.compensacio.aprofitament_pct) }}</span>%
+                Aprofitament: <span data-field="compensacio.aprofitament_pct" data-fmt="1">{{ d.compensacio.aprofitament_pct|num(1) }}</span>%
             </div>
         </div>
 

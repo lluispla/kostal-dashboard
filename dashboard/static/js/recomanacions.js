@@ -42,9 +42,9 @@
                 cell.style.padding = '4px 2px';
                 cell.style.fontSize = '0.7rem';
                 cell.style.minWidth = '28px';
-                cell.title = DOW_NAMES[dow] + ' ' + hour + 'h: ' + val.toFixed(1) + ' kWh';
+                cell.title = DOW_NAMES[dow] + ' ' + hour + 'h: ' + fmtNum(val, 1) + ' kWh';
                 if (val > 0) {
-                    cell.textContent = val.toFixed(1);
+                    cell.textContent = fmtNum(val, 1);
                 }
                 row.appendChild(cell);
             }
@@ -82,17 +82,17 @@
 
             // KPIs
             document.getElementById('reco-total-import').textContent =
-                data.total_import_kwh_30d.toFixed(1);
+                fmtNum(data.total_import_kwh_30d, 1);
             document.getElementById('reco-shiftable').textContent =
-                data.total_shiftable_kwh_30d.toFixed(1);
+                fmtNum(data.total_shiftable_kwh_30d, 1);
             document.getElementById('reco-avg-rate').textContent =
-                data.avg_rate.toFixed(4);
+                fmtNum(data.avg_rate, 4);
 
             // 20% shift savings
             var s20 = data.shift_scenarios.find(function (s) { return s.pct === 20; });
             if (s20) {
                 document.getElementById('reco-savings-20').textContent =
-                    s20.savings_month.toFixed(2);
+                    fmtNum(s20.savings_month, 2);
             }
 
             // Heatmaps
@@ -104,8 +104,8 @@
             data.shift_scenarios.forEach(function (s) {
                 var tr = document.createElement('tr');
                 tr.innerHTML = '<td>' + s.pct + '%</td>'
-                    + '<td style="text-align:right;">' + s.kwh_shifted.toFixed(1) + '</td>'
-                    + '<td style="text-align:right;">' + s.savings_month.toFixed(2) + '</td>';
+                    + '<td style="text-align:right;">' + fmtNum(s.kwh_shifted, 1) + '</td>'
+                    + '<td style="text-align:right;">' + fmtNum(s.savings_month, 2) + '</td>';
                 stbody.appendChild(tr);
             });
 
@@ -134,7 +134,7 @@
 
         var total = data.total_import_kwh_30d || 0;
         var shiftable = data.total_shiftable_kwh_30d || 0;
-        var shiftPct = total > 0 ? (shiftable / total * 100).toFixed(0) : 0;
+        var shiftPct = total > 0 ? fmtNum(shiftable / total * 100, 0) : 0;
         var avgRate = data.avg_rate || 0;
         var s20 = (data.shift_scenarios || []).find(function(s) { return s.pct === 20; });
         var s50 = (data.shift_scenarios || []).find(function(s) { return s.pct === 50; });
@@ -142,9 +142,9 @@
         var paras = [];
 
         paras.push(
-            'En els \u00faltims 30 dies, l\'empresa ha importat <strong>' + total.toFixed(0) +
-            ' kWh</strong> de la xarxa a un preu mitj\u00e0 de <strong>' + avgRate.toFixed(4) +
-            ' \u20ac/kWh</strong>. D\'aquests, <strong>' + shiftable.toFixed(0) +
+            'En els \u00faltims 30 dies, l\'empresa ha importat <strong>' + fmtNum(total, 0) +
+            ' kWh</strong> de la xarxa a un preu mitj\u00e0 de <strong>' + fmtNum(avgRate, 4) +
+            ' \u20ac/kWh</strong>. D\'aquests, <strong>' + fmtNum(shiftable, 0) +
             ' kWh</strong> (' + shiftPct + '%) es van consumir durant hores amb excedent solar disponible ' +
             '\u2014 \u00e9s a dir, es podrien haver alimentat directament del sol despla\u00e7ant la c\u00e0rrega.'
         );

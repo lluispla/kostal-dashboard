@@ -23,19 +23,19 @@
 <div class="analysis-grid">
     <div class="kpi-card">
         <div class="label">Total factura</div>
-        <div class="value val-red">{{ "%.2f"|format(data.invoice.total or data.total_estimate) }} <span class="unit">&euro;</span></div>
+        <div class="value val-red">{{ (data.invoice.total or data.total_estimate)|num(2) }} <span class="unit">&euro;</span></div>
     </div>
     <div class="kpi-card">
         <div class="label">Consum total</div>
-        <div class="value val-blue">{{ "%.0f"|format(data.invoice.total_consumption_kwh) }} <span class="unit">kWh</span></div>
+        <div class="value val-blue">{{ data.invoice.total_consumption_kwh|num(0) }} <span class="unit">kWh</span></div>
     </div>
     <div class="kpi-card">
         <div class="label">Cost all-in (sense IVA)</div>
-        <div class="value val-navy">{{ "%.4f"|format(data.effective_eur_kwh) }} <span class="unit">&euro;/kWh</span></div>
+        <div class="value val-navy">{{ data.effective_eur_kwh|num(4) }} <span class="unit">&euro;/kWh</span></div>
     </div>
     <div class="kpi-card">
         <div class="label">Compensació injecció</div>
-        <div class="value val-green">{{ "%.2f"|format(data.injection_compensation) }} <span class="unit">&euro;</span></div>
+        <div class="value val-green">{{ data.injection_compensation|num(2) }} <span class="unit">&euro;</span></div>
     </div>
 </div>
 
@@ -62,12 +62,12 @@
             {% for row in data.comparison %}
             <tr{% if row.concepte == 'TOTAL' %} class="total"{% endif %}>
                 <td>{{ row.concepte }}</td>
-                <td class="num">{% if row.factura is not none %}{{ "%.2f"|format(row.factura) }}{% else %}&mdash;{% endif %}</td>
-                <td class="num">{{ "%.2f"|format(row.reconstruit) }}</td>
+                <td class="num">{% if row.factura is not none %}{{ row.factura|num(2) }}{% else %}&mdash;{% endif %}</td>
+                <td class="num">{{ row.reconstruit|num(2) }}</td>
                 <td class="num">
                     {% if row.desviacio_pct is not none %}
                     <span class="{{ row.css_class }}" style="padding: 0.15rem 0.5rem; border-radius: 4px;">
-                        {{ "%+.1f"|format(row.desviacio_pct) }}%
+                        {{ row.desviacio_pct|num(1, true) }}%
                     </span>
                     {% else %}&mdash;{% endif %}
                 </td>
@@ -98,15 +98,15 @@
             {% if p.inv_kwh > 0 or p.rec_kwh > 0 %}
             <tr>
                 <td><span class="period-badge">{{ p.period }}</span></td>
-                <td class="num">{{ "%.2f"|format(p.inv_kwh) }}</td>
-                <td class="num">{{ "%.2f"|format(p.rec_kwh) }}</td>
+                <td class="num">{{ p.inv_kwh|num(2) }}</td>
+                <td class="num">{{ p.rec_kwh|num(2) }}</td>
                 <td class="num">
-                    {% if p.kwh_class %}<span class="{{ p.kwh_class }}" style="padding: 0.1rem 0.4rem; border-radius: 4px;">{{ "%+.1f"|format(p.kwh_pct) }}%</span>{% else %}&mdash;{% endif %}
+                    {% if p.kwh_class %}<span class="{{ p.kwh_class }}" style="padding: 0.1rem 0.4rem; border-radius: 4px;">{{ p.kwh_pct|num(1, true) }}%</span>{% else %}&mdash;{% endif %}
                 </td>
-                <td class="num">{{ "%.6f"|format(p.inv_rate) }}</td>
-                <td class="num">{{ "%.6f"|format(p.rec_rate) }}</td>
+                <td class="num">{{ p.inv_rate|num(6) }}</td>
+                <td class="num">{{ p.rec_rate|num(6) }}</td>
                 <td class="num">
-                    {% if p.rate_class %}<span class="{{ p.rate_class }}" style="padding: 0.1rem 0.4rem; border-radius: 4px;">{{ "%+.1f"|format(p.rate_pct) }}%</span>{% else %}&mdash;{% endif %}
+                    {% if p.rate_class %}<span class="{{ p.rate_class }}" style="padding: 0.1rem 0.4rem; border-radius: 4px;">{{ p.rate_pct|num(1, true) }}%</span>{% else %}&mdash;{% endif %}
                 </td>
             </tr>
             {% endif %}
@@ -138,17 +138,17 @@
             {% if p in data.invoice.consumption %}
             <tr>
                 <td>{{ p }}</td>
-                <td class="num">{{ "%.1f"|format(data.invoice.consumption[p]) }}</td>
-                <td class="num">{{ "%.6f"|format(data.invoice.rates.get(p, data.fixed_rate)) }}</td>
-                <td class="num">{{ "%.2f"|format(data.invoice.consumption[p] * data.invoice.rates.get(p, data.fixed_rate)) }}</td>
+                <td class="num">{{ data.invoice.consumption[p]|num(1) }}</td>
+                <td class="num">{{ (data.invoice.rates.get(p, data.fixed_rate))|num(6) }}</td>
+                <td class="num">{{ (data.invoice.consumption[p] * data.invoice.rates.get(p, data.fixed_rate))|num(2) }}</td>
             </tr>
             {% endif %}
             {% endfor %}
             <tr class="total">
                 <td>Total</td>
-                <td class="num">{{ "%.1f"|format(data.invoice.total_consumption_kwh) }}</td>
+                <td class="num">{{ data.invoice.total_consumption_kwh|num(1) }}</td>
                 <td class="num">&mdash;</td>
-                <td class="num">{{ "%.2f"|format(data.fixed_energy_cost) }}</td>
+                <td class="num">{{ data.fixed_energy_cost|num(2) }}</td>
             </tr>
         </tbody>
     </table>
@@ -162,12 +162,12 @@
     <h2>Desglossament de costos (estimació)</h2>
     <table class="analysis-table">
         <tbody>
-            <tr><td>Energia</td><td class="num">{{ "%.2f"|format(data.fixed_energy_cost) }} &euro;</td></tr>
-            <tr><td>Potència contractada</td><td class="num">{{ "%.2f"|format(data.power_cost_estimate) }} &euro;</td></tr>
-            <tr><td>Impost electricitat (5.11%)</td><td class="num">{{ "%.2f"|format(data.electricity_tax_estimate) }} &euro;</td></tr>
-            <tr><td>Lloguer equips + bo social</td><td class="num">{{ "%.2f"|format(data.fixed_charges_estimate) }} &euro;</td></tr>
-            <tr><td>IVA (21%)</td><td class="num">{{ "%.2f"|format(data.iva_estimate) }} &euro;</td></tr>
-            <tr class="total"><td>Total estimat</td><td class="num">{{ "%.2f"|format(data.total_estimate) }} &euro;</td></tr>
+            <tr><td>Energia</td><td class="num">{{ data.fixed_energy_cost|num(2) }} &euro;</td></tr>
+            <tr><td>Potència contractada</td><td class="num">{{ data.power_cost_estimate|num(2) }} &euro;</td></tr>
+            <tr><td>Impost electricitat (5.11%)</td><td class="num">{{ data.electricity_tax_estimate|num(2) }} &euro;</td></tr>
+            <tr><td>Lloguer equips + bo social</td><td class="num">{{ data.fixed_charges_estimate|num(2) }} &euro;</td></tr>
+            <tr><td>IVA (21%)</td><td class="num">{{ data.iva_estimate|num(2) }} &euro;</td></tr>
+            <tr class="total"><td>Total estimat</td><td class="num">{{ data.total_estimate|num(2) }} &euro;</td></tr>
         </tbody>
     </table>
 </div>
@@ -179,21 +179,21 @@
     <div class="comparison-grid">
         <div class="comp-card fixed">
             <div class="comp-label">Tarifa fixa</div>
-            <div class="comp-value" style="color: var(--blue);">{{ "%.2f"|format(data.fixed_energy_cost) }} &euro;</div>
-            <div class="comp-rate">{{ "%.4f"|format(data.fixed_rate) }} &euro;/kWh</div>
+            <div class="comp-value" style="color: var(--blue);">{{ data.fixed_energy_cost|num(2) }} &euro;</div>
+            <div class="comp-rate">{{ data.fixed_rate|num(4) }} &euro;/kWh</div>
         </div>
         <div class="comp-card indexed">
             <div class="comp-label">Tarifa indexada OMIE</div>
-            <div class="comp-value" style="color: var(--red);">{{ "%.2f"|format(data.omie_energy_cost) }} &euro;</div>
-            <div class="comp-rate">{{ "%.4f"|format(data.omie_avg_eur_kwh) }} &euro;/kWh (mitjana)</div>
+            <div class="comp-value" style="color: var(--red);">{{ data.omie_energy_cost|num(2) }} &euro;</div>
+            <div class="comp-rate">{{ data.omie_avg_eur_kwh|num(4) }} &euro;/kWh (mitjana)</div>
         </div>
     </div>
     {% if data.savings_vs_omie is not none %}
     <div style="text-align: center; margin-top: 1.5rem;">
         {% if data.savings_vs_omie > 0 %}
-        <p style="font-size: 1.1rem; color: var(--red);">La tarifa fixa ha costat <strong>{{ "%.2f"|format(data.savings_vs_omie) }} &euro; més</strong> que l'indexada</p>
+        <p style="font-size: 1.1rem; color: var(--red);">La tarifa fixa ha costat <strong>{{ data.savings_vs_omie|num(2) }} &euro; més</strong> que l'indexada</p>
         {% else %}
-        <p style="font-size: 1.1rem; color: var(--green);">La tarifa fixa ha estalviat <strong>{{ "%.2f"|format(data.savings_vs_omie|abs) }} &euro;</strong> respecte l'indexada</p>
+        <p style="font-size: 1.1rem; color: var(--green);">La tarifa fixa ha estalviat <strong>{{ (data.savings_vs_omie|abs)|num(2) }} &euro;</strong> respecte l'indexada</p>
         {% endif %}
     </div>
     {% endif %}

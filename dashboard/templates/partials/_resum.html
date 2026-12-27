@@ -1,0 +1,51 @@
+{% from "partials/_macros.html" import diff_caption %}
+<!-- Resum — the month so far, in four numbers. The full breakdown lives in /detall. -->
+<div class="section">
+    <div class="section-header">
+        <span class="icon">&#128176;</span>
+        <h2>Aquest mes</h2>
+        <a class="section-link" href="{{ url_for('detall') }}">Tot el detall &rarr;</a>
+    </div>
+
+    <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="label">Benefici solar del mes</div>
+            <div class="description">Estalvi d'autoconsum + compensaci&oacute; d'excedents, des de l'1</div>
+            <div class="value val-blue">
+                <span data-field="economia.monthly_benefit" data-fmt="2">{{ d.economia.monthly_benefit|num(2) }}</span>
+                <span class="unit">&euro;</span>
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="label">Energia comprada a la xarxa</div>
+            <div class="description">Cost de la importaci&oacute; del mes, a preu indexat horari</div>
+            <div class="value val-red">
+                <span data-field="economia.import_cost_month" data-fmt="2">{{ d.economia.import_cost_month|num(2) }}</span>
+                <span class="unit">&euro;</span>
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="label">Factura estimada fins avui</div>
+            <div class="description">{{ d.economia.bill_days_elapsed }} dies, sense IVA: energia + pot&egrave;ncia + fixos &minus; compensaci&oacute;</div>
+            <div class="value val-navy">
+                <span data-field="economia.bill_som_month" data-fmt="2">{{ d.economia.bill_som_month|num(2) }}</span>
+                <span class="unit">&euro;</span>
+            </div>
+            <div class="kpi-pct val-navy">
+                <span data-field="economia.bill_som_day" data-fmt="2">{{ d.economia.bill_som_day|num(2) }}</span> &euro;/dia
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="label">Mes complet: Som vs Iberdrola</div>
+            <div class="description">Projecci&oacute; a {{ d.economia.bill_days_total }} dies, sense IVA. Som {{ d.economia.bill_som_projected|num(0) }}&nbsp;&euro; &middot; Iberdrola {{ d.economia.bill_iber_projected|num(0) }}&nbsp;&euro;</div>
+            <div class="value" data-diff-color>
+                <span data-field="economia.bill_diff_projected" data-fmt="+2">{{ d.economia.bill_diff_projected|num(2, true) }}</span>
+                <span class="unit">&euro;</span>
+            </div>
+            {{ diff_caption(d.economia.bill_diff_projected, "Som surt m&eacute;s barata"|safe, "Iberdrola sortiria m&eacute;s barata"|safe) }}
+        </div>
+    </div>
+</div>
