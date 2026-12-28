@@ -8,7 +8,7 @@
 {% block content %}
 
 <div class="report-banner">
-    <strong>Informe amb data.</strong> Escrit el 25/08/2026 i revisat l'01/12/2026 amb les dades de novembre.
+    <strong>Informe amb data.</strong> Escrit el 25/08/2026, revisat l'01/12/2026 amb les dades de novembre i el 28/12/2026 amb els futurs OMIP.
     Les taules i les recomanacions s&oacute;n les d'aquell dia i no es recalculen; nom&eacute;s el bloc
     &laquo;On som avui&raquo; llegeix dades en viu.
 </div>
@@ -45,6 +45,7 @@
     <p class="val-muted" style="font-size:0.82rem; margin-top:0.6rem;">
         Bandes de r&egrave;gim: <strong>&lt;45</strong> &euro;/MWh revertit (nivells pre-xoc) &middot;
         <strong>45&ndash;95</strong> cap al forward OMIP &middot; <strong>&gt;95</strong> xoc persistent.
+        S&oacute;n les bandes de l'agost, amb futurs a ~57&nbsp;&euro;/MWh; el 28/12/2026 el primer trimestre de 2027 ja cotitza a 133.
     </p>
 </div>
 
@@ -102,8 +103,26 @@
             Demanar-los per <strong>octubre&ndash;mar&ccedil; o desembre&ndash;febrer, no Cal-27</strong>, i
             <strong>amb preus per per&iacute;ode, no plans</strong> &mdash; una fixa plana mata l'arbitratge horari.
             <br><br>
-            <strong>Llindars:</strong> &le;0,18 &euro;/kWh &eacute;s un s&iacute; clar &middot; fins a ~0,20 compensa per
-            l'asimetria &middot; per sobre de ~0,22 no.
+            <s><strong>Llindars de l'agost:</strong> &le;0,18 &euro;/kWh &eacute;s un s&iacute; clar &middot; fins a ~0,20 compensa per
+            l'asimetria &middot; per sobre de ~0,22 no.</s>
+            <br><br>
+            <strong>Revisat el 28/12/2026 amb els futurs d'aquell dia.</strong> Aquesta decisi&oacute; es va escriure amb
+            el primer trimestre de 2027 a 57&nbsp;&euro;/MWh. El 28/12 OMIP el cotitza a <strong>133,5</strong>
+            (gener 152,6 &middot; febrer 141,4): m&eacute;s car que l'escenari que aqu&iacute; es deia &laquo;xoc persistent&raquo; (~129).
+            Amb la mateixa relaci&oacute; de les taules de sota, el break-even de gener&ndash;febrer passa de 0,179 a
+            <strong>0,28&ndash;0,30 &euro;/kWh</strong>.
+            <br><br>
+            <strong>Llindars nous per a una fixa d'hivern:</strong> &le;0,28 &euro;/kWh &eacute;s un s&iacute; &middot;
+            de 0,28 a 0,30 &eacute;s preu just, una asseguran&ccedil;a i no un estalvi &middot; per sobre de 0,30 no.
+            <br><br>
+            <strong>L'asimetria ja no juga a favor.</strong> A l'agost una fixa a 0,20 arriscava poc per protegir molt;
+            ara qualsevol oferta ja porta el xoc dins del preu, i l'OMIE dels &uacute;ltims 30 dies va per sobre
+            dels futurs: el mercat espera que baixi.
+            <br><br>
+            <strong>El que toca decidir ara &eacute;s la renovaci&oacute; del 26/02/2027.</strong> Per al que queda
+            d'hivern un canvi cobriria poques setmanes. Cal demanar ofertes de dotze mesos i posar-les al
+            <a href="{{ url_for('comparador') }}">Comparador</a>, que les mesura contra la fixa de refer&egrave;ncia
+            calculada cada dia amb els futurs.
         </div>
     </div>
 
@@ -130,6 +149,13 @@
     <p class="val-muted" style="font-size:0.85rem;">
         Cost de l'energia per a un mes d'hivern a 5.806 kWh (proxy: mar&ccedil; 2026 oficial).
         Els &euro;/kWh <strong>s&oacute;n el break-even</strong>: una fixa per sota guanya.
+    </p>
+    <p style="font-size:0.85rem; line-height:1.6;">
+        <strong>Taules de l'agost.</strong> La columna &laquo;Futurs OMIP (~57&ndash;60)&raquo; ja no descriu el mercat.
+        Amb els futurs del 28/12/2026 (gener&ndash;febrer a ~147&nbsp;&euro;/MWh) el mateix mes d'hivern costaria
+        <strong>~1.630&ndash;1.750 &euro;</strong>, un break-even de <strong>0,28&ndash;0,30 &euro;/kWh</strong>, per sobre
+        fins i tot de la columna &laquo;Xoc persisteix&raquo;. Xifra extrapolada de la relaci&oacute; lineal entre les tres
+        columnes, no d'un c&agrave;lcul nou del model.
     </p>
     <div class="table-wrap">
     <table class="data-table">
@@ -257,10 +283,11 @@
     <table class="data-table">
         <thead><tr><th>Quan</th><th>Qu&egrave;</th></tr></thead>
         <tbody>
-            <tr{% if avui > "2026-08-31" %} class="report-past"{% endif %}><td><strong>Agost 2026</strong> (en escriure l'informe){% if avui > "2026-08-31" %} <span class="past-tag">passat</span>{% endif %}</td><td>Sol&middot;licitar pujada de P1/P2 a 48 kW &mdash; els tr&agrave;mits amb la distribu&iuml;dora no s&oacute;n immediats. Demanar pressupostos de fixa per per&iacute;odes.</td></tr>
+            <tr{% if avui > "2026-08-31" %} class="report-past"{% endif %}><td><strong>Agost 2026</strong> (en escriure l'informe){% if avui > "2026-08-31" %} <span class="past-tag">passat</span>{% endif %}</td><td>Sol&middot;licitar pujada de P1&ndash;P5 a 50 kW (xifra de la revisi&oacute; de l'01/12; a l'agost deia P1/P2 a 48) &mdash; els tr&agrave;mits amb la distribu&iuml;dora no s&oacute;n immediats. Demanar pressupostos de fixa per per&iacute;odes.</td></tr>
             <tr{% if avui > "2026-10-31" %} class="report-past"{% endif %}><td>Fins al 31/10{% if avui > "2026-10-31" %} <span class="past-tag">passat</span>{% endif %}</td><td>Horari sense canvis. L'octubre &eacute;s grup D, el m&eacute;s barat de l'any: moure res hi val 1,87 &euro;/dia, soroll.</td></tr>
             <tr{% if avui > "2026-10-25" %} class="report-past"{% endif %}><td>25/10 &mdash; canvi d'hora{% if avui > "2026-10-25" %} <span class="past-tag">passat</span>{% endif %}</td><td>Comprovar que el temporitzador de la impressora ajusta el DST sol. Si no, es desplaçar&agrave; una hora sense avisar.</td></tr>
             <tr{% if avui > "2026-11-01" %} class="report-past"{% endif %}><td><strong>01/11</strong>{% if avui > "2026-11-01" %} <span class="past-tag">passat</span>{% endif %}</td><td>Entra grup B i la producci&oacute; cau a ~77 kWh/dia. Amb blocs de 9 h: seguir a les 09:00. Nom&eacute;s si es torna a 14 h, moure a les 04:00.</td></tr>
+            <tr{% if avui > "2027-02-26" %} class="report-past"{% endif %}><td><strong>26/02/2027</strong>{% if avui > "2027-02-26" %} <span class="past-tag">passat</span>{% endif %}</td><td>Venciment del contracte amb Som. Decidir abans la renovaci&oacute;: indexada o fixa de dotze mesos, comparant les ofertes al Comparador contra la fixa de refer&egrave;ncia.</td></tr>
             <tr{% if avui > "2027-03-01" %} class="report-past"{% endif %}><td>01/03/2027{% if avui > "2027-03-01" %} <span class="past-tag">passat</span>{% endif %}</td><td>Revisar-ho tot amb un hivern sencer de dades hor&agrave;ries reals &mdash; ja no caldr&agrave; modelar res.</td></tr>
         </tbody>
     </table>
