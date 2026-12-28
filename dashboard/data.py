@@ -3730,13 +3730,6 @@ def get_pla_hivern_data():
     except Exception:
         _log.exception("pla hivern: could not read invoices")
 
-    today = _cet_now().date()  # container is UTC; date.today() lags Madrid after midnight
-    if today.month == 11:
-        # Already in November: the countdown is over, not 365 days to the next one
-        out["dies_fins_novembre"] = 0
-    else:
-        nov = date(today.year if today.month < 11 else today.year + 1, 11, 1)
-        out["dies_fins_novembre"] = (nov - today).days
     return out
 
 

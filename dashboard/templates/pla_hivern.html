@@ -7,12 +7,18 @@
 
 {% block content %}
 
+<div class="report-banner">
+    <strong>Informe amb data.</strong> Escrit el 25/08/2026 i revisat l'01/12/2026 amb les dades de novembre.
+    Les taules i les recomanacions s&oacute;n les d'aquell dia i no es recalculen; nom&eacute;s el bloc
+    &laquo;On som avui&raquo; llegeix dades en viu.
+</div>
+
 <!-- ------------------------------------------------------------------ -->
 <!-- 1. Estat del mercat (en viu)                                        -->
 <!-- ------------------------------------------------------------------ -->
 <div class="section">
     <div class="section-header">
-        <h2>On som ara</h2>
+        <h2>On som avui <span class="live-tag">en viu</span></h2>
     </div>
     <div class="kpi-row">
         <div class="kpi-card">
@@ -251,11 +257,11 @@
     <table class="data-table">
         <thead><tr><th>Quan</th><th>Qu&egrave;</th></tr></thead>
         <tbody>
-            <tr><td><strong>Ara</strong></td><td>Sol&middot;licitar pujada de P1/P2 a 48 kW &mdash; els tr&agrave;mits amb la distribu&iuml;dora no s&oacute;n immediats. Demanar pressupostos de fixa per per&iacute;odes.</td></tr>
-            <tr><td>Fins al 31/10</td><td>Horari sense canvis. L'octubre &eacute;s grup D, el m&eacute;s barat de l'any: moure res hi val 1,87 &euro;/dia, soroll.</td></tr>
-            <tr><td>25/10 &mdash; canvi d'hora</td><td>Comprovar que el temporitzador de la impressora ajusta el DST sol. Si no, es desplaçar&agrave; una hora sense avisar.</td></tr>
-            <tr><td><strong>01/11</strong> <span class="val-muted" style="font-size:0.8rem;">(d'aqu&iacute; a <span id="calendari-dies">--</span> dies)</span></td><td>Entra grup B i la producci&oacute; cau a ~77 kWh/dia. Amb blocs de 9 h: seguir a les 09:00. Nom&eacute;s si es torna a 14 h, moure a les 04:00.</td></tr>
-            <tr><td>01/03/2027</td><td>Revisar-ho tot amb un hivern sencer de dades hor&agrave;ries reals &mdash; ja no caldr&agrave; modelar res.</td></tr>
+            <tr{% if avui > "2026-08-31" %} class="report-past"{% endif %}><td><strong>Agost 2026</strong> (en escriure l'informe){% if avui > "2026-08-31" %} <span class="past-tag">passat</span>{% endif %}</td><td>Sol&middot;licitar pujada de P1/P2 a 48 kW &mdash; els tr&agrave;mits amb la distribu&iuml;dora no s&oacute;n immediats. Demanar pressupostos de fixa per per&iacute;odes.</td></tr>
+            <tr{% if avui > "2026-10-31" %} class="report-past"{% endif %}><td>Fins al 31/10{% if avui > "2026-10-31" %} <span class="past-tag">passat</span>{% endif %}</td><td>Horari sense canvis. L'octubre &eacute;s grup D, el m&eacute;s barat de l'any: moure res hi val 1,87 &euro;/dia, soroll.</td></tr>
+            <tr{% if avui > "2026-10-25" %} class="report-past"{% endif %}><td>25/10 &mdash; canvi d'hora{% if avui > "2026-10-25" %} <span class="past-tag">passat</span>{% endif %}</td><td>Comprovar que el temporitzador de la impressora ajusta el DST sol. Si no, es desplaçar&agrave; una hora sense avisar.</td></tr>
+            <tr{% if avui > "2026-11-01" %} class="report-past"{% endif %}><td><strong>01/11</strong>{% if avui > "2026-11-01" %} <span class="past-tag">passat</span>{% endif %}</td><td>Entra grup B i la producci&oacute; cau a ~77 kWh/dia. Amb blocs de 9 h: seguir a les 09:00. Nom&eacute;s si es torna a 14 h, moure a les 04:00.</td></tr>
+            <tr{% if avui > "2027-03-01" %} class="report-past"{% endif %}><td>01/03/2027{% if avui > "2027-03-01" %} <span class="past-tag">passat</span>{% endif %}</td><td>Revisar-ho tot amb un hivern sencer de dades hor&agrave;ries reals &mdash; ja no caldr&agrave; modelar res.</td></tr>
         </tbody>
     </table>
     </div>
@@ -338,11 +344,6 @@ fetch('/api/pla-hivern')
                 nota.innerHTML = '<strong>Insuficient</strong>: puntes de novembre fins a 47 kW de xarxa. Pujar P1&ndash;P5 a 50.';
                 card.style.background = 'linear-gradient(135deg,#ffebee,#ffcdd2)';
             }
-        }
-
-        if (d.dies_fins_novembre !== undefined && d.dies_fins_novembre !== null) {
-            var el = document.querySelector('#calendari-dies');
-            if (el) { el.textContent = d.dies_fins_novembre; }
         }
     })
     .catch(function (e) { console.error('pla-hivern', e); });
