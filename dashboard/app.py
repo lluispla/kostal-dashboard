@@ -66,7 +66,6 @@ NAV_GROUPS = [
         ("factures", "Factures", ("factures_upload", "factures_upload_csv", "factures_analysis")),
         ("comparador", "Comparador d'ofertes", ()),
         ("consum_preus", "Consum i preus", ()),
-        ("pla_hivern", "Pla d'hivern", ()),
     ]),
     ("An\u00e0lisi", [
         ("estadistiques", "Estad\u00edstiques", ()),
@@ -76,6 +75,10 @@ NAV_GROUPS = [
         ("optimitzador", "MJF hist\u00f2ric", ()),
         ("amortitzacio", "Amortitzaci\u00f3", ()),
         ("vehicle_solar", "Vehicle solar", ()),
+    ]),
+    # Written once, with a date on them: not recalculated like the rest.
+    ("Informes", [
+        ("pla_hivern", "Pla d'hivern 2026/27", ()),
     ]),
     ("Configuraci\u00f3", [
         ("configuracio", "Configuraci\u00f3", ("save_configuracio",)),
@@ -559,7 +562,7 @@ def api_consum_preus(time_range):
 
 @app.route("/pla-hivern")
 def pla_hivern():
-    return render_template("pla_hivern.html")
+    return render_template("pla_hivern.html", avui=_cet_now().date().isoformat())
 
 
 @app.route("/api/pla-hivern")

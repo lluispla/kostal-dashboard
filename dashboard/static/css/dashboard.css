@@ -1805,3 +1805,26 @@ body.kiosk .chart-wrap h3 {
     color: var(--muted);
 }
 .quiet-section[open] > summary { margin-bottom: 1rem; }
+
+/* Dated reports: written once, not recalculated */
+.report-banner {
+    background: var(--light-grey);
+    border-left: 4px solid var(--orange);
+    padding: 0.8rem 1rem;
+    margin-bottom: 1.2rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+.live-tag, .past-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    vertical-align: middle;
+}
+.live-tag { background: var(--green); color: #fff; }
+.past-tag { background: var(--light-grey); color: var(--muted); border: 1px solid var(--muted); }
+tr.report-past td { color: var(--muted); }
