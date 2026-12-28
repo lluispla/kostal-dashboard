@@ -16,7 +16,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from config import INFLUXDB_BUCKET, PRICING_PATH
-from data import _hourly_records, _q, _CET, _get_period
+from data import _hourly_records, _q, _CET, _get_period, get_reference_fixed
 
 
 # ---------------------------------------------------------------------------
@@ -120,7 +120,10 @@ def simulate(time_range="3m"):
 
     # Scenario parameters from pricing.json
     scenarios = pricing.get("scenarios", {})
-    sc_iber = scenarios.get("iberdrola", {})
+    # "iberdrola" keys below mean the reference fixed tariff: today's
+    # futures-implied fixed price, applied to every month shown. Holaluz and
+    # Som Períodes are still computed from pricing.json but no longer displayed.
+    sc_iber = get_reference_fixed()
     sc_hola = scenarios.get("holaluz", {})
     sc_sper = scenarios.get("som_periodes", {})
     sc_sidx = scenarios.get("som_indexada", {})
@@ -307,9 +310,7 @@ def simulate(time_range="3m"):
 
         # Best tariff
         costs = {
-            "Iberdrola": iber_total,
-            "Holaluz": hola_total,
-            "Som Per.": sper_total,
+            "Fixa ref.": iber_total,
             "Som Idx.": sidx_after_flux,
         }
         best = min(costs, key=costs.get)
@@ -342,7 +343,7 @@ def simulate(time_range="3m"):
     total_export = sum(m["export_kwh"] for m in results_monthly)
 
     # Best alternative for saving comparison (vs Iberdrola as baseline)
-    best_alt = min(total_hola, total_sper, total_sidx_flux)
+    best_alt = total_sidx_flux
     saving_vs_iber = total_iber - best_alt
     saving_holaluz_vs_iber = total_iber - total_hola
     saving_periodes_vs_iber = total_iber - total_sper

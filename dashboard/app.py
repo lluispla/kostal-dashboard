@@ -7,7 +7,7 @@ import re
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 
 from config import INVOICES_DIR, PRICING_PATH
-from data import get_all_dashboard_data, get_historic_data, get_previsio_solar_data, get_amortitzacio_data, _load_pricing, invalidate_pricing_caches, get_load_shifting, get_ev_solar_data, get_iberdrola_comparison, _get_period, _cet_now, get_consum_preus_data, ingest_official_meter_csv, get_official_vs_ksem_comparison, get_yoy_comparison, get_yoy_comparison_range, recover_data_from_backup, get_pla_hivern_data
+from data import get_reference_fixed, get_all_dashboard_data, get_historic_data, get_previsio_solar_data, get_amortitzacio_data, _load_pricing, invalidate_pricing_caches, get_load_shifting, get_ev_solar_data, get_iberdrola_comparison, _get_period, _cet_now, get_consum_preus_data, ingest_official_meter_csv, get_official_vs_ksem_comparison, get_yoy_comparison, get_yoy_comparison_range, recover_data_from_backup, get_pla_hivern_data
 from invoice import parse_invoice_pdf, build_analysis, list_invoices, get_invoice_trends
 from comparador import get_comparador_data, add_offer, update_offer, delete_offer
 from simulator import get_estadistiques_data
@@ -147,7 +147,7 @@ def api_historic(time_range):
 
 @app.route("/estadistiques")
 def estadistiques():
-    return render_template("estadistiques.html")
+    return render_template("estadistiques.html", referencia=get_reference_fixed())
 
 
 @app.route("/api/estadistiques/<time_range>")

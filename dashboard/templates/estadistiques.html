@@ -2,7 +2,7 @@
 {% block title %}Estad&iacute;stiques{% endblock %}
 
 {% block header_right %}
-<span>Comparativa tarifes: Iberdrola vs Holaluz vs Som Energia</span>
+<span>Indexada vs fixa de refer&egrave;ncia, mes a mes</span>
 {% endblock %}
 
 {% block head %}
@@ -24,26 +24,24 @@
     <span id="data-days">--</span> dies de dades
 </div>
 
-<!-- KPI cards — 6 columns -->
-<div class="historic-summary kpi-6col" id="kpi-cards">
+{% include "partials/_referencia.html" %}
+<p class="val-muted" style="font-size:0.8rem; margin:0 0 0.8rem;">
+    Tots els mesos es calculen amb la fixa de refer&egrave;ncia <strong>d'avui</strong>: respon a
+    &laquo;qu&egrave; hauria passat amb el preu fix que es pot signar ara&raquo;, no al que s'oferia cada mes.
+</p>
+
+<!-- KPI cards -->
+<div class="historic-summary" id="kpi-cards">
     <div class="kpi-card">
-        <div class="label">Iberdrola</div>
+        <div class="label">Fixa de refer&egrave;ncia</div>
         <div class="value val-navy"><span id="kpi-iberdrola">--</span><span class="unit">&euro;</span></div>
-    </div>
-    <div class="kpi-card">
-        <div class="label">Holaluz</div>
-        <div class="value val-pink"><span id="kpi-holaluz">--</span><span class="unit">&euro;</span></div>
-    </div>
-    <div class="kpi-card">
-        <div class="label">Som Per&iacute;odes</div>
-        <div class="value val-orange"><span id="kpi-som-periodes">--</span><span class="unit">&euro;</span></div>
     </div>
     <div class="kpi-card">
         <div class="label">Som Indexada + Flux</div>
         <div class="value val-blue"><span id="kpi-som-indexada">--</span><span class="unit">&euro;</span></div>
     </div>
     <div class="kpi-card">
-        <div class="label">Estalvi anual</div>
+        <div class="label">Indexada vs fixa</div>
         <div class="value" id="kpi-saving-wrap"><span id="kpi-saving">--</span><span class="unit">&euro;</span></div>
     </div>
     <div class="kpi-card">
@@ -61,13 +59,13 @@
 
 <!-- Chart 1: Monthly bills comparison — 3 tariffs -->
 <div class="historic-chart-wrap" id="chart-wrap-bills">
-    <h3>Factura mensual: 4 tarifes</h3>
+    <h3>Factura mensual: fixa de refer&egrave;ncia i indexada</h3>
     <canvas id="chart-bills"></canvas>
 </div>
 
 <!-- Chart 2: Cumulative savings vs Iberdrola -->
 <div class="historic-chart-wrap" id="chart-wrap-savings">
-    <h3>Estalvi acumulat vs Iberdrola</h3>
+    <h3>Difer&egrave;ncia acumulada: indexada contra fixa de refer&egrave;ncia (positiu = indexada m&eacute;s barata)</h3>
     <canvas id="chart-savings"></canvas>
 </div>
 
@@ -93,9 +91,7 @@
                 <th>Import<small>kWh</small></th>
                 <th>Export<small>kWh</small></th>
                 <th>OMIE<small>&euro;/MWh</small></th>
-                <th>Iberdrola<small>&euro;</small></th>
-                <th>Holaluz<small>&euro;</small></th>
-                <th>Som Per.<small>&euro;</small></th>
+                <th>Fixa ref.<small>&euro;</small></th>
                 <th>Som Idx.<small>&euro;</small></th>
                 <th>Flux<small>&euro;</small></th>
                 <th>Balan&ccedil;<small>&euro;</small></th>

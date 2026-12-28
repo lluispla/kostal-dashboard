@@ -1,4 +1,5 @@
 import os
+import re
 import struct
 import sys
 import time
@@ -884,6 +885,79 @@ def _omie_thread(write_api, query_api):
 
 
 # ---------------------------------------------------------------------------
+# OMIP — Spanish baseload futures (what the market expects ahead)
+# ---------------------------------------------------------------------------
+
+OMIP_URL = "https://www.omip.pt/es/plazo-hoy"
+
+# <a href="/es/javali/get_chart/FTBQ1-27"><span class="name">Q1-27</span>
+#   <span class="price down">€133.49</span></a>
+# FTB is the Spanish baseload future (FPB Portugal, FFB France, FDB Germany).
+# The chart link is the one thing every contract carries the same way: the
+# front month, quarter and year sit in a header with no "FTB" anywhere else.
+_OMIP_RE = re.compile(
+    r'get_chart/FTB(M[A-Z]{3}|Q[1-4]|YR)-(\d{2})">\s*<span class="name">[^<]*</span>\s*'
+    r'<span class="price[^"]*">\s*€\s*([0-9]+(?:\.[0-9]+)?)\s*</span>'
+)
+
+
+def _parse_omip_page(html):
+    """Return {contract: eur_mwh} for the monthly, quarterly and yearly Spanish
+    baseload futures on OMIP's "market today" page, e.g. "Q1-27", "YR-27",
+    "MJAN-27". Daily and weekly contracts are left out: they say nothing a
+    fixed-price offer is built on."""
+    out = {}
+    for kind, year, price in _OMIP_RE.findall(html):
+        try:
+            value = float(price)
+        except ValueError:
+            continue
+        if 0 < value < 2000:
+            out[f"{kind}-{year}"] = value
+    return out
+
+
+def fetch_omip_futures(write_api):
+    """Fetch today's OMIP settlement prices and write one point per contract.
+
+    The point is stamped at today's midnight UTC, so fetching again the same
+    day overwrites it and the series keeps one value per contract per day."""
+    try:
+        resp = requests.get(OMIP_URL, timeout=30, headers={"User-Agent": "Mozilla/5.0 (solar-dashboard)"})
+        resp.raise_for_status()
+    except requests.RequestException as e:
+        log.warning("OMIP: failed to fetch: %s", e)
+        return
+    futures = _parse_omip_page(resp.text)
+    # A page that still loads but no longer parses must be loud: the dashboard
+    # goes on using the last stored value and says how old it is.
+    if not any(c.startswith("Q") or c.startswith("YR") for c in futures):
+        log.warning("OMIP: page fetched but no quarterly or yearly contract parsed (layout changed?)")
+        return
+    ts = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    points = [
+        Point("omip_futures").tag("contract", c).time(ts).field("price_eur_mwh", float(v))
+        for c, v in futures.items()
+    ]
+    try:
+        write_api.write(bucket=INFLUXDB_BUCKET, record=points)
+        log.info("OMIP: wrote %d futures contracts", len(points))
+    except Exception:
+        log.exception("OMIP: failed to write futures")
+
+
+def _omip_thread(write_api):
+    """Background thread: fetch now, then every 6 hours (prices settle once a day)."""
+    log.info("OMIP thread started")
+    while True:
+        try:
+            fetch_omip_futures(write_api)
+        except Exception:
+            log.exception("OMIP: unexpected error")
+        time.sleep(6 * 3600)
+
+
+# ---------------------------------------------------------------------------
 # Main loop
 # ---------------------------------------------------------------------------
 
@@ -904,6 +978,10 @@ def main():
         log.info("OMIE price collector enabled (backfill: %d days)", OMIE_BACKFILL_DAYS)
     else:
         log.info("OMIE price collector disabled (set OMIE_ENABLED=true to enable)")
+
+    # OMIP futures, for the reference fixed price the dashboard compares against
+    omip = threading.Thread(target=_omip_thread, args=(write_api,), daemon=True)
+    omip.start()
 
     # Start national weather thread
     weather = threading.Thread(target=_national_weather_thread, args=(write_api,), daemon=True)

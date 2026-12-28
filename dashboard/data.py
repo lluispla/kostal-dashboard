@@ -171,6 +171,7 @@ def invalidate_pricing_caches():
     _indexed_tariff_cache = None
     _pricing_cache = None
     _dashboard_cache_value = None
+    _ref_cache["data"] = None
 
 
 def _load_indexed_tariff():
@@ -207,27 +208,221 @@ def _load_pricing():
     return _pricing_cache
 
 
-def _get_effective_rate():
-    """Return Iberdrola baseline flat rate for comparison."""
+# -- Reference fixed price ---------------------------------------------------
+#
+# Every "indexed versus fixed" figure on the dashboard compares against ONE
+# fixed tariff. Until December 2026 that was the old Iberdrola contract, kept by
+# hand in pricing.json: a price signed before the 2026 gas shock, which nobody
+# could sign any more. It is now the fixed price the futures market implies
+# today: OMIP Spanish baseload for the next twelve months, shaped per tariff
+# period, and run through the same contract formula as the indexed tariff
+# (losses, system costs, tolls, charges, retailer margin) plus a risk premium.
+#
+# Internal names still say "iber"/"iberdrola" in dictionaries and templates:
+# they mean "the fixed tariff we compare against", whichever it is.
+
+_PERIODS = ["P1", "P2", "P3", "P4", "P5", "P6"]
+_REF_TTL_S = 3600
+_ref_cache = {"data": None, "fetched": 0.0}
+_MONTH_ABBR = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+
+
+def _old_iberdrola_scenario(pricing=None):
+    """The Iberdrola contract Binomi had before Som Energia. Historical: use it
+    only for "what we used to pay", never as a price available today."""
+    pricing = pricing or _load_pricing()
+    return pricing.get("scenarios", {}).get("iberdrola", {})
+
+
+def _latest_omip_futures():
+    """Last stored OMIP price per contract: {contract: (eur_mwh, date)}."""
+    out = {}
+    for table in _q(f"""
+        from(bucket: "{INFLUXDB_BUCKET}")
+          |> range(start: -45d)
+          |> filter(fn: (r) => r._measurement == "omip_futures")
+          |> filter(fn: (r) => r._field == "price_eur_mwh")
+          |> last()
+    """):
+        for rec in table.records:
+            c, v, t = rec.values.get("contract"), rec.get_value(), rec.get_time()
+            if c and v is not None and t is not None:
+                out[c] = (float(v), t.astimezone(_CET).date())
+    return out
+
+
+def _omie_period_shape():
+    """How each tariff period prices against its own month's average.
+
+    Returns {period: ratio}, the mean over the last year's months of
+    (mean OMIE in that period's hours) / (mean OMIE of the month). Taken within
+    each month so the 2026 price climb does not leak into the ratio; the season
+    comes from the quarterly futures instead. A period with no data gets 1.0.
+    """
+    recs = _hourly_records(f"""
+        from(bucket: "{INFLUXDB_BUCKET}")
+          |> range(start: -365d)
+          |> filter(fn: (r) => r._measurement == "omie_prices")
+          |> filter(fn: (r) => r._field == "price_eur_kwh")
+          |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)
+    """)
+    months = {}
+    for t, v in recs:
+        m = months.setdefault((t.year, t.month), {"all": [0.0, 0], "p": {}})
+        m["all"][0] += v
+        m["all"][1] += 1
+        pp = m["p"].setdefault(_get_period(t), [0.0, 0])
+        pp[0] += v
+        pp[1] += 1
+    ratios = {p: [] for p in _PERIODS}
+    for m in months.values():
+        # A month with a few days of data, or a mean near zero, gives wild ratios.
+        if m["all"][1] < 24 * 20:
+            continue
+        mean_all = m["all"][0] / m["all"][1]
+        if mean_all < 0.005:
+            continue
+        for p, (tot, n) in m["p"].items():
+            if n >= 10:
+                ratios[p].append((tot / n) / mean_all)
+    return {p: (sum(v) / len(v) if v else 1.0) for p, v in ratios.items()}
+
+
+def _forward_for_month(futures, year, month):
+    """Baseload forward (EUR/MWh) covering a delivery month: the monthly
+    contract if it trades, else the quarter, else the year. None if none."""
+    yy = f"{year % 100:02d}"
+    for contract in (f"M{_MONTH_ABBR[month - 1]}-{yy}", f"Q{(month - 1) // 3 + 1}-{yy}", f"YR-{yy}"):
+        if contract in futures:
+            return futures[contract][0], contract
+    return None, None
+
+
+def get_reference_fixed():
+    """The fixed tariff the market implies today, as a scenario dict.
+
+    Keys used by the comparisons: energy_eur_kwh (per period), surplus_eur_kwh,
+    power_charges_eur_kw_day / _year (the regulated ones of the current
+    contract: a retailer cannot undercut them). Plus what the pages need to
+    explain it: source, forward_eur_mwh, session_date, age_days, stale,
+    flat_eur_kwh, risk_premium_eur_kwh.
+
+    source is "omip" (futures stored by the collector), "manual"
+    (pricing.reference_fixed.omip_eur_mwh, typed by hand) or "antic": no
+    forward at all, so the old Iberdrola contract is used and the pages say so.
+    """
+    now_s = time.time()
+    if _ref_cache["data"] is not None and now_s - _ref_cache["fetched"] < _REF_TTL_S:
+        return _ref_cache["data"]
+
     pricing = _load_pricing()
-    iber = pricing.get("scenarios", {}).get("iberdrola", {})
-    # Use Iberdrola P1 rate as representative flat rate
-    rates = iber.get("energy_eur_kwh", {})
-    return rates.get("P1", 0.154)
+    cfg = pricing.get("reference_fixed", {})
+    premium = cfg.get("risk_premium_eur_kwh", 0.005)
+    surplus = cfg.get("surplus_eur_kwh", 0.05)
+    max_age = cfg.get("max_age_days", 10)
+    pwr_year = pricing.get("power_charges_eur_kw_year", {})
+    today = _cet_now().date()
+
+    out = {
+        "name": "Fixa de referència",
+        "surplus_eur_kwh": surplus,
+        "surplus_type": "fixed",
+        "power_charges_eur_kw_year": pwr_year,
+        "power_charges_eur_kw_day": {p: pwr_year.get(p, 0) / 365 for p in _PERIODS},
+        "risk_premium_eur_kwh": premium,
+    }
+
+    futures = _latest_omip_futures()
+    source, session_date = "omip", None
+    if futures:
+        session_date = max(d for _, d in futures.values())
+    elif cfg.get("omip_eur_mwh"):
+        source = "manual"
+        try:
+            session_date = datetime.strptime(cfg.get("omip_date", ""), "%Y-%m-%d").date()
+        except ValueError:
+            session_date = None
+
+    tariff = _load_indexed_tariff()
+    cf = tariff.get("contract_formula", {})
+    cf_mult = cf.get("adjustment_multiplier", 1.0)
+    cf_losses = cf.get("loss_coefficient", 0.0)
+    cf_fe = cf.get("efficiency_fund_eur_kwh", 0.0)
+    shape = _omie_period_shape() if source in ("omip", "manual") else {}
+
+    # The twelve delivery months that start next month: what a one-year fixed
+    # contract signed today would cover.
+    rate_sum = {p: 0.0 for p in _PERIODS}
+    hours = {p: 0 for p in _PERIODS}
+    fwd_sum, fwd_hours, used, missing = 0.0, 0, [], False
+    y, m = today.year, today.month
+    for _ in range(12):
+        m += 1
+        if m > 12:
+            y, m = y + 1, 1
+        if source == "omip":
+            fwd, contract = _forward_for_month(futures, y, m)
+        else:
+            fwd, contract = cfg.get("omip_eur_mwh"), "manual"
+        if fwd is None:
+            missing = True
+            break
+        if contract not in used:
+            used.append(contract)
+        t = datetime(y, m, 1, tzinfo=_CET)
+        while t.month == m:
+            p = _get_period(t)
+            energy = fwd / 1000.0 * shape.get(p, 1.0)
+            inner = (energy + _resolve_cf_other(cf, p, t)) * (1 + cf_losses) + cf_fe + tariff["margin"]
+            rate_sum[p] += cf_mult * inner + tariff["peajes"][p] + tariff["cargos"][p] + premium
+            hours[p] += 1
+            fwd_sum += fwd
+            fwd_hours += 1
+            t += timedelta(hours=1)
+
+    if source == "antic" or missing or not fwd_hours or (not futures and not cfg.get("omip_eur_mwh")):
+        old = _old_iberdrola_scenario(pricing)
+        out.update({
+            "source": "antic",
+            "energy_eur_kwh": old.get("energy_eur_kwh", {p: 0.154 for p in _PERIODS}),
+            "surplus_eur_kwh": old.get("surplus_eur_kwh", surplus),
+            "forward_eur_mwh": None, "session_date": None, "age_days": None,
+            "stale": True, "contracts": [],
+        })
+        out["flat_eur_kwh"] = out["energy_eur_kwh"].get("P1", 0.154)
+        # Not cached for the full hour: the collector may store futures any minute.
+        _ref_cache["data"], _ref_cache["fetched"] = out, now_s - _REF_TTL_S + 300
+        return out
+
+    energy = {p: round(rate_sum[p] / hours[p], 6) for p in _PERIODS if hours[p]}
+    age = (today - session_date).days if session_date else None
+    out.update({
+        "source": source,
+        "energy_eur_kwh": energy,
+        "flat_eur_kwh": round(sum(rate_sum.values()) / sum(hours.values()), 6),
+        "forward_eur_mwh": round(fwd_sum / fwd_hours, 2),
+        "session_date": session_date.isoformat() if session_date else None,
+        "age_days": age,
+        "stale": age is None or age > max_age,
+        "contracts": used,
+    })
+    _ref_cache["data"], _ref_cache["fetched"] = out, now_s
+    return out
+
+
+def _get_effective_rate():
+    """One flat EUR/kWh for the reference fixed tariff (hours-weighted)."""
+    return get_reference_fixed()["flat_eur_kwh"]
 
 
 def _get_energy_rates():
-    """Return Iberdrola per-period energy rates for baseline comparison."""
-    pricing = _load_pricing()
-    iber = pricing.get("scenarios", {}).get("iberdrola", {})
-    return iber.get("energy_eur_kwh", {f"P{i}": 0.154 for i in range(1, 7)})
+    """Per-period energy rates of the reference fixed tariff."""
+    return get_reference_fixed()["energy_eur_kwh"]
 
 
 def _get_injection_price():
-    """Return Iberdrola fixed surplus compensation for baseline."""
-    pricing = _load_pricing()
-    iber = pricing.get("scenarios", {}).get("iberdrola", {})
-    return iber.get("surplus_eur_kwh", 0.05)
+    """Fixed surplus compensation assumed for the reference fixed tariff."""
+    return get_reference_fixed()["surplus_eur_kwh"]
 
 
 def _export_is_compensated():
@@ -690,12 +885,9 @@ def get_economia():
 
     # --- Full bill estimation (month) ---
     days_in_month = now.day  # days elapsed this month
-    iber_sc = pricing.get("scenarios", {}).get("iberdrola", {})
-    iber_power_info = {
-        "charges": iber_sc.get("power_charges_eur_kw_day", {}),
-        "contracted_power_kw": iber_sc.get("contracted_power_kw",
-                                           pricing["contracted_power_kw"]),
-    }
+    # The reference fixed tariff pays the same regulated power term as the
+    # current contract, on the same contracted power.
+    iber_power_info = None
 
     # Som Indexada bill (energy import + power + rental + bo + IEE - surplus)
     bill_som = _estimate_bill(imp_cost_idx_m, surp_m, days_in_month, pricing)
@@ -2437,7 +2629,7 @@ def _compute_scenario_costs_month():
 
     pricing = _load_pricing()
     scenarios = pricing.get("scenarios", {})
-    sc_iber = scenarios.get("iberdrola", {})
+    sc_iber = get_reference_fixed()
     sc_hola = scenarios.get("holaluz", {})
     sc_sper = scenarios.get("som_periodes", {})
     sc_sidx = scenarios.get("som_indexada", {})
@@ -2523,7 +2715,7 @@ def _compute_scenario_costs_month():
 def _scenario_power_cost(scenario_key, pricing, days):
     """Compute power charges for a scenario over a number of days."""
     scenarios = pricing.get("scenarios", {})
-    sc = scenarios.get(scenario_key, {})
+    sc = get_reference_fixed() if scenario_key == "iberdrola" else scenarios.get(scenario_key, {})
     contracted = pricing["contracted_power_kw"]
 
     pwr_day = sc.get("power_charges_eur_kw_day")
@@ -2594,7 +2786,7 @@ def _project_month(month, year, profile, pricing, scenario_rates):
     month_export = daily_export * days
 
     result = {}
-    for key in ["iberdrola", "holaluz", "som_periodes", "som_indexada"]:
+    for key in ["iberdrola", "som_indexada"]:
         energy = month_import * scenario_rates[f"avg_rate_{key}"]
         surplus_rate = scenario_rates[f"surplus_rate_{key}"]
         surplus = month_export * surplus_rate
@@ -2629,18 +2821,18 @@ def get_previsio_factura(mercat_data=None):
 
     profile = _historical_daily_profile()
 
-    scenario_keys = ["iberdrola", "holaluz", "som_periodes", "som_indexada"]
-    short = {"iberdrola": "iber", "holaluz": "hola",
-             "som_periodes": "sper", "som_indexada": "sidx"}
+    # "iberdrola" is the reference fixed tariff (see get_reference_fixed). The
+    # Holaluz and Som Períodes prices kept in pricing.json were pre-2026 list
+    # prices and are no longer projected.
+    scenario_keys = ["iberdrola", "som_indexada"]
+    short = {"iberdrola": "iber", "som_indexada": "sidx"}
 
     # Surplus rates for projection. Zeroed while the plant is not legalised for
     # export — no retailer pays for uninjected energy (see injection._legalised_note).
     scenarios_cfg = pricing.get("scenarios", {})
     _surplus_mult = 1.0 if _export_is_compensated() else 0.0
     surplus_rates = {
-        "iberdrola": scenarios_cfg.get("iberdrola", {}).get("surplus_eur_kwh", 0.05) * _surplus_mult,
-        "holaluz": scenarios_cfg.get("holaluz", {}).get("surplus_eur_kwh", 0.05) * _surplus_mult,
-        "som_periodes": scenarios_cfg.get("som_periodes", {}).get("surplus_eur_kwh", 0.03) * _surplus_mult,
+        "iberdrola": get_reference_fixed()["surplus_eur_kwh"] * _surplus_mult,
         "som_indexada": (actual["avg_omie"] if actual and actual["avg_omie"] > 0 else 0.05) * _surplus_mult,
     }
 
@@ -3325,8 +3517,11 @@ def get_amortitzacio_data():
 
     bucket = INFLUXDB_BUCKET
     tariff = _load_indexed_tariff()
-    iber_rates = _get_energy_rates()
-    iber_surplus = _get_injection_price()
+    # Payback is measured against what Binomi actually had before: the old
+    # Iberdrola contract, not the fixed price of today's market.
+    _old_iber = _old_iberdrola_scenario()
+    iber_rates = _old_iber.get("energy_eur_kwh", {f"P{i}": 0.154 for i in range(1, 7)})
+    iber_surplus = _old_iber.get("surplus_eur_kwh", 0.05)
     export_compensated = _export_is_compensated()
 
     cf = tariff.get("contract_formula", {})
@@ -5597,6 +5792,7 @@ def get_all_dashboard_data():
         "energia": get_energia(),
         "mercat": get_mercat_omie(),
         "previsio": get_previsio_factura(),
+        "referencia": get_reference_fixed(),
         "inversors": get_inversors(),
         "forecast": forecast,
         "lost_production": lost,

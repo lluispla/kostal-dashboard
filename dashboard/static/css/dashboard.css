@@ -1828,3 +1828,27 @@ body.kiosk .chart-wrap h3 {
 .live-tag { background: var(--green); color: #fff; }
 .past-tag { background: var(--light-grey); color: var(--muted); border: 1px solid var(--muted); }
 tr.report-past td { color: var(--muted); }
+
+/* What the reference fixed tariff is, next to the figures that use it */
+.refprice-note {
+    background: var(--light-grey);
+    border-left: 4px solid var(--navy);
+    padding: 0.7rem 1rem;
+    margin: 0 0 1rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+.refprice-note-stale { border-left-color: var(--red); }
+.offer-card.offer-stale { opacity: 0.6; }
+.offer-date { font-size: 0.75rem; color: var(--muted); }
+.badge-stale {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: var(--light-grey);
+    color: var(--red);
+    border: 1px solid var(--red);
+}

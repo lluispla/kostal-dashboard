@@ -1,5 +1,5 @@
 {% from "partials/_macros.html" import diff_caption %}
-<!-- Economia — Som Energia Indexada + Iberdrola baseline -->
+<!-- Economia — Som Energia Indexada + reference fixed tariff -->
 <div class="section">
     <div class="section-header">
         <span class="icon">&#128176;</span>
@@ -84,46 +84,48 @@
         </div>
     </div>
 
-    <!-- Row 3 — Iberdrola baseline comparison -->
+    {% include "partials/_referencia.html" %}
+
+    <!-- Row 3 — comparison against the reference fixed tariff -->
     <div class="kpi-row">
         <div class="kpi-card">
-            <div class="label">vs Iberdrola &mdash; import avui</div>
-            <div class="description">Iber {{ d.economia.iber_import_cost_today|num(2) }}&euro; vs Som {{ d.economia.import_cost_today|num(2) }}&euro;</div>
+            <div class="label">vs fixa de refer&egrave;ncia &mdash; import avui</div>
+            <div class="description">Fixa {{ d.economia.iber_import_cost_today|num(2) }}&euro; vs Som {{ d.economia.import_cost_today|num(2) }}&euro;</div>
             <div class="value" data-diff-color>
                 <span data-field="economia.diff_import_today" data-fmt="+2">{{ d.economia.diff_import_today|num(2, true) }}</span>
                 <span class="unit">&euro;</span>
             </div>
-            {{ diff_caption(d.economia.diff_import_today, "Som surt m&eacute;s barata"|safe, "Iberdrola sortiria m&eacute;s barata"|safe) }}
+            {{ diff_caption(d.economia.diff_import_today, "Som surt m&eacute;s barata"|safe, "La fixa sortiria m&eacute;s barata"|safe) }}
         </div>
 
         <div class="kpi-card">
-            <div class="label">vs Iberdrola &mdash; import mes</div>
-            <div class="description">Iber {{ d.economia.iber_import_cost_month|num(2) }}&euro; vs Som {{ d.economia.import_cost_month|num(2) }}&euro;</div>
+            <div class="label">vs fixa de refer&egrave;ncia &mdash; import mes</div>
+            <div class="description">Fixa {{ d.economia.iber_import_cost_month|num(2) }}&euro; vs Som {{ d.economia.import_cost_month|num(2) }}&euro;</div>
             <div class="value" data-diff-color>
                 <span data-field="economia.diff_import_month" data-fmt="+2">{{ d.economia.diff_import_month|num(2, true) }}</span>
                 <span class="unit">&euro;</span>
             </div>
-            {{ diff_caption(d.economia.diff_import_month, "Som surt m&eacute;s barata"|safe, "Iberdrola sortiria m&eacute;s barata"|safe) }}
+            {{ diff_caption(d.economia.diff_import_month, "Som surt m&eacute;s barata"|safe, "La fixa sortiria m&eacute;s barata"|safe) }}
         </div>
 
         <div class="kpi-card">
-            <div class="label">vs Iberdrola &mdash; benefici avui</div>
-            <div class="description">Benefici solar amb Iber: {{ d.economia.iber_total_benefit_today|num(2) }}&euro;</div>
+            <div class="label">vs fixa de refer&egrave;ncia &mdash; benefici avui</div>
+            <div class="description">Benefici solar amb la fixa: {{ d.economia.iber_total_benefit_today|num(2) }}&euro;</div>
             <div class="value" data-diff-color>
                 <span data-field="economia.diff_today" data-fmt="+2">{{ d.economia.diff_today|num(2, true) }}</span>
                 <span class="unit">&euro;</span>
             </div>
-            {{ diff_caption(d.economia.diff_today, "Amb Som el sol estalvia m&eacute;s"|safe, "Amb Iberdrola el sol estalviaria m&eacute;s"|safe) }}
+            {{ diff_caption(d.economia.diff_today, "Amb Som el sol estalvia m&eacute;s"|safe, "Amb la fixa el sol estalviaria m&eacute;s"|safe) }}
         </div>
 
         <div class="kpi-card">
-            <div class="label">vs Iberdrola &mdash; benefici mes</div>
-            <div class="description">Benefici solar amb Iber: {{ d.economia.iber_monthly_benefit|num(2) }}&euro;</div>
+            <div class="label">vs fixa de refer&egrave;ncia &mdash; benefici mes</div>
+            <div class="description">Benefici solar amb la fixa: {{ d.economia.iber_monthly_benefit|num(2) }}&euro;</div>
             <div class="value" data-diff-color>
                 <span data-field="economia.diff_month" data-fmt="+2">{{ d.economia.diff_month|num(2, true) }}</span>
                 <span class="unit">&euro;</span>
             </div>
-            {{ diff_caption(d.economia.diff_month, "Amb Som el sol estalvia m&eacute;s"|safe, "Amb Iberdrola el sol estalviaria m&eacute;s"|safe) }}
+            {{ diff_caption(d.economia.diff_month, "Amb Som el sol estalvia m&eacute;s"|safe, "Amb la fixa el sol estalviaria m&eacute;s"|safe) }}
         </div>
     </div>
 
@@ -142,8 +144,8 @@
         </div>
 
         <div class="kpi-card">
-            <div class="label">Factura estimada Iber (pre-IVA)</div>
-            <div class="description">Qu&egrave; pagaries amb Iberdrola fix pel mateix consum</div>
+            <div class="label">Factura estimada amb la fixa (pre-IVA)</div>
+            <div class="description">Qu&egrave; pagaries amb la fixa de refer&egrave;ncia pel mateix consum</div>
             <div class="value val-muted">
                 <span data-field="economia.bill_iber_month" data-fmt="2">{{ d.economia.bill_iber_month|num(2) }}</span>
                 <span class="unit">&euro;</span>
@@ -155,12 +157,12 @@
 
         <div class="kpi-card">
             <div class="label">Projecci&oacute; mes complet ({{ d.economia.bill_days_total }}d)</div>
-            <div class="description">Som: {{ d.economia.bill_som_projected|num(0) }}&euro; &mdash; Iber: {{ d.economia.bill_iber_projected|num(0) }}&euro; (pre-IVA)</div>
+            <div class="description">Som: {{ d.economia.bill_som_projected|num(0) }}&euro; &mdash; Fixa: {{ d.economia.bill_iber_projected|num(0) }}&euro; (pre-IVA)</div>
             <div class="value" data-diff-color>
                 <span data-field="economia.bill_diff_projected" data-fmt="+2">{{ d.economia.bill_diff_projected|num(2, true) }}</span>
                 <span class="unit">&euro;</span>
             </div>
-            {{ diff_caption(d.economia.bill_diff_projected, "Som surt m&eacute;s barata"|safe, "Iberdrola sortiria m&eacute;s barata"|safe) }}
+            {{ diff_caption(d.economia.bill_diff_projected, "Som surt m&eacute;s barata"|safe, "La fixa sortiria m&eacute;s barata"|safe) }}
         </div>
 
         <div class="kpi-card">

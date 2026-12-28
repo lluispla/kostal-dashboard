@@ -30,7 +30,7 @@
 
         <!-- Tarifa fixa -->
         <div class="kpi-card">
-            <div class="label">Tarifa fixa</div>
+            <div class="label">Fixa de refer&egrave;ncia</div>
             <div class="description">Tarifa contractada actual (referencia)</div>
             <div class="value val-blue">
                 <span>{{ d.mercat.fixed_rate|num(4) }}</span>
@@ -43,7 +43,7 @@
     <div class="kpi-grid">
         <div class="kpi-card">
             <div class="label">Cost fix avui</div>
-            <div class="description">{{ d.mercat.imported_kwh_today }} kWh importats &times; tarifa fixa (ponderat horari)</div>
+            <div class="description">{{ d.mercat.imported_kwh_today }} kWh importats &times; fixa de refer&egrave;ncia (ponderat horari)</div>
             <div class="value val-blue">
                 <span data-field="mercat.cost_fixed_today" data-fmt="2">{{ d.mercat.cost_fixed_today|num(2) }}</span>
                 <span class="unit">&euro;</span>
@@ -73,7 +73,7 @@
     <div class="kpi-grid">
         <div class="kpi-card">
             <div class="label">Cost fix mensual</div>
-            <div class="description">Acumulat del mes amb tarifa fixa</div>
+            <div class="description">Acumulat del mes amb la fixa de refer&egrave;ncia</div>
             <div class="value val-blue">
                 <span data-field="mercat.cost_fixed_month" data-fmt="2">{{ d.mercat.cost_fixed_month|num(2) }}</span>
                 <span class="unit">&euro;</span>
@@ -118,7 +118,7 @@
 
     <!-- OMIE hourly chart -->
     <div class="chart-wrap dash-chart-wrap" id="dash-wrap-omie">
-        <h3>Preu OMIE horari &mdash; avui, corba day-ahead completa 24h (barres = spot, linia vermella = indexat real, linia discontínua = tarifa fixa, linia "ara" = hora actual)</h3>
+        <h3>Preu OMIE horari &mdash; avui, corba day-ahead completa 24h (barres = spot, linia vermella = indexat real, linia discontínua = fixa de refer&egrave;ncia, linia "ara" = hora actual)</h3>
         <button class="chart-btn fullscreen-btn" onclick="toggleDashFullscreen('dash-wrap-omie')">&#x26F6;</button>
         <div style="height: 250px;">
             <canvas id="chart-omie"></canvas>

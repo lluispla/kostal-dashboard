@@ -1,14 +1,14 @@
-<!-- Previsio factura — 4-scenario projection (mensual + anual) -->
+<!-- Previsio factura — indexed versus the reference fixed tariff (mensual + anual) -->
 <div class="section">
     <div class="section-header">
         <span class="icon">&#128176;</span>
         <h2>Previsi&oacute; factura</h2>
     </div>
 
-    <!-- Row 1 — Monthly projection (5 cards) -->
-    <div class="kpi-grid kpi-5col">
+    <!-- Row 1 — Monthly projection -->
+    <div class="kpi-grid">
         <div class="kpi-card">
-            <div class="label">Iberdrola mensual</div>
+            <div class="label">Fixa de refer&egrave;ncia mensual</div>
             <div class="description">
                 E {{ d.previsio.mensual.iberdrola.energia|num(0) }} +
                 P {{ d.previsio.mensual.iberdrola.potencia|num(0) }} +
@@ -19,38 +19,6 @@
             </div>
             <div class="value val-navy">
                 <span data-field="previsio.mensual.iberdrola.net" data-fmt="2">{{ d.previsio.mensual.iberdrola.net|num(2) }}</span>
-                <span class="unit">&euro;</span>
-            </div>
-        </div>
-
-        <div class="kpi-card">
-            <div class="label">Holaluz mensual</div>
-            <div class="description">
-                E {{ d.previsio.mensual.holaluz.energia|num(0) }} +
-                P {{ d.previsio.mensual.holaluz.potencia|num(0) }} +
-                IEE {{ d.previsio.mensual.holaluz.imp_electric|num(0) }} +
-                F {{ d.previsio.mensual.holaluz.fixes|num(0) }} +
-                IVA {{ d.previsio.mensual.holaluz.iva|num(0) }}
-                &minus; C {{ d.previsio.mensual.holaluz.compensacio|num(0) }}
-            </div>
-            <div class="value val-pink">
-                <span data-field="previsio.mensual.holaluz.net" data-fmt="2">{{ d.previsio.mensual.holaluz.net|num(2) }}</span>
-                <span class="unit">&euro;</span>
-            </div>
-        </div>
-
-        <div class="kpi-card">
-            <div class="label">Som Per&iacute;odes mensual</div>
-            <div class="description">
-                E {{ d.previsio.mensual.som_periodes.energia|num(0) }} +
-                P {{ d.previsio.mensual.som_periodes.potencia|num(0) }} +
-                IEE {{ d.previsio.mensual.som_periodes.imp_electric|num(0) }} +
-                F {{ d.previsio.mensual.som_periodes.fixes|num(0) }} +
-                IVA {{ d.previsio.mensual.som_periodes.iva|num(0) }}
-                &minus; C {{ d.previsio.mensual.som_periodes.compensacio|num(0) }}
-            </div>
-            <div class="value val-orange">
-                <span data-field="previsio.mensual.som_periodes.net" data-fmt="2">{{ d.previsio.mensual.som_periodes.net|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -72,8 +40,8 @@
         </div>
 
         <div class="kpi-card">
-            <div class="label">Estalvi mensual</div>
-            <div class="description">vs Iberdrola ({{ d.previsio.millor_mensual | replace("_", " ") | title }})</div>
+            <div class="label">Indexada vs fixa, mes</div>
+            <div class="description">Positiu: la indexada surt m&eacute;s barata</div>
             <div class="value {% if d.previsio.estalvi_mensual >= 0 %}val-green{% else %}val-red{% endif %}" data-diff-color>
                 <span data-field="previsio.estalvi_mensual" data-fmt="2">{{ d.previsio.estalvi_mensual|num(2) }}</span>
                 <span class="unit">&euro;</span>
@@ -81,31 +49,13 @@
         </div>
     </div>
 
-    <!-- Row 2 — Annual projection (5 cards) -->
-    <div class="kpi-grid kpi-5col">
+    <!-- Row 2 — Annual projection -->
+    <div class="kpi-grid">
         <div class="kpi-card">
-            <div class="label">Iberdrola anual</div>
+            <div class="label">Fixa de refer&egrave;ncia anual</div>
             <div class="description">{% if d.previsio.projection_method == 'seasonal' %}Model estacional{% else %}Extrapolaci&oacute; lineal{% endif %}</div>
             <div class="value val-navy">
                 <span data-field="previsio.anual.iberdrola" data-fmt="2">{{ d.previsio.anual.iberdrola|num(2) }}</span>
-                <span class="unit">&euro;</span>
-            </div>
-        </div>
-
-        <div class="kpi-card">
-            <div class="label">Holaluz anual</div>
-            <div class="description">{% if d.previsio.projection_method == 'seasonal' %}Model estacional{% else %}Extrapolaci&oacute; lineal{% endif %}</div>
-            <div class="value val-pink">
-                <span data-field="previsio.anual.holaluz" data-fmt="2">{{ d.previsio.anual.holaluz|num(2) }}</span>
-                <span class="unit">&euro;</span>
-            </div>
-        </div>
-
-        <div class="kpi-card">
-            <div class="label">Som Per&iacute;odes anual</div>
-            <div class="description">{% if d.previsio.projection_method == 'seasonal' %}Model estacional{% else %}Extrapolaci&oacute; lineal{% endif %}</div>
-            <div class="value val-orange">
-                <span data-field="previsio.anual.som_periodes" data-fmt="2">{{ d.previsio.anual.som_periodes|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -120,8 +70,8 @@
         </div>
 
         <div class="kpi-card">
-            <div class="label">Estalvi anual</div>
-            <div class="description">vs Iberdrola ({{ d.previsio.millor_anual | replace("_", " ") | title }})</div>
+            <div class="label">Indexada vs fixa, any</div>
+            <div class="description">Positiu: la indexada surt m&eacute;s barata</div>
             <div class="value {% if d.previsio.estalvi_anual >= 0 %}val-green{% else %}val-red{% endif %}" data-diff-color>
                 <span data-field="previsio.estalvi_anual" data-fmt="2">{{ d.previsio.estalvi_anual|num(2) }}</span>
                 <span class="unit">&euro;</span>

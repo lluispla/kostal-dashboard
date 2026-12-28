@@ -128,7 +128,7 @@
             'El benefici solar d\'avui \u00e9s de <strong>' + f(benefitToday) + ' \u20ac</strong> ' +
             '(autoconsum + excedents) i l\'acumulat del mes \u00e9s de <strong>' + f(benefitMonth) + ' \u20ac</strong>. ' +
             'La factura projectada amb Som Indexada \u00e9s de <strong>' + f(billSom) + ' \u20ac</strong> (pre-IVA), ' +
-            'mentre que amb Iberdrola seria de <strong>' + f(billIber) + ' \u20ac</strong> \u2014 ' +
+            'mentre que amb la fixa de refer\u00e8ncia d\'avui seria de <strong>' + f(billIber) + ' \u20ac</strong> \u2014 ' +
             (diffProj >= 0
                 ? 'un estalvi de <strong>' + f(diffProj) + ' \u20ac</strong> aquest mes.'
                 : 'aquest mes Som surt <strong>' + f(-diffProj) + ' \u20ac</strong> m\u00e9s cara.')
@@ -161,8 +161,9 @@
         // Previsió factura
         if (p.estalvi_anual) {
             paras.push(
-                'Projecci\u00f3 anual: la millor tarifa (' + (p.millor_anual||'Som Indexada') + ') estalvia <strong>' +
-                f0(p.estalvi_anual) + ' \u20ac/any</strong> respecte Iberdrola.'
+                'Projecci\u00f3 anual: ' + (p.estalvi_anual >= 0
+                    ? 'la indexada sortiria <strong>' + f0(p.estalvi_anual) + ' \u20ac/any</strong> m\u00e9s barata que la fixa de refer\u00e8ncia.'
+                    : 'la fixa de refer\u00e8ncia sortiria <strong>' + f0(-p.estalvi_anual) + ' \u20ac/any</strong> m\u00e9s barata que la indexada.')
             );
         }
 

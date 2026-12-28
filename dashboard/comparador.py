@@ -9,13 +9,16 @@ import uuid
 from datetime import timedelta
 
 from config import INFLUXDB_BUCKET, OFFERS_PATH, PRICING_PATH
-from data import _get_period, _hourly_records, _cet_now
+from data import _get_period, _hourly_records, _cet_now, get_reference_fixed
 
 # ---------------------------------------------------------------------------
 # Offer persistence
 # ---------------------------------------------------------------------------
 
 _offers_cache = None
+
+# A quote older than this (or with no date) is shown as expired.
+OFFER_MAX_AGE_DAYS = 60
 
 
 def load_offers():
@@ -204,7 +207,31 @@ def get_comparador_data():
     # Data quality flag
     low_data = actual["hours_data"] < 168  # less than 1 week
 
+    # The fixed price today's futures imply, as one more (non-editable) offer.
+    ref = get_reference_fixed()
+    current = next((o for o in offers["offers"] if o.get("is_current")), {})
+    reference_offer = None
+    if ref.get("source") != "antic":
+        reference_offer = {
+            "id": "ref-fixa",
+            "supplier": "Ref. fixa",
+            "name": "Futurs OMIP (%s EUR/MWh)" % ref["forward_eur_mwh"],
+            "type": "fixed",
+            "is_current": False,
+            "_reference": True,
+            "energy_eur_kwh": ref["energy_eur_kwh"],
+            "margin_eur_kwh": None,
+            "discount_energy_pct": 0,
+            "injection_eur_kwh": ref["surplus_eur_kwh"],
+            "fixed_charges_eur_day": current.get("fixed_charges_eur_day", 0),
+            "contracted_power_kw": current.get("contracted_power_kw", {}),
+            "power_charges_eur_kw_day": current.get("power_charges_eur_kw_day", ref["power_charges_eur_kw_day"]),
+        }
+
     return {
+        "referencia": ref,
+        "reference_offer": reference_offer,
+        "offer_max_age_days": OFFER_MAX_AGE_DAYS,
         "offers": offers["offers"],
         "actual": actual,
         "monthly_kwh": monthly_kwh,
