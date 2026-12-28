@@ -79,7 +79,10 @@
     // offer_max_age_days, it is shown as expired: it can no longer be signed.
     function offerDateInfo(offer) {
         if (isReferenceOffer(offer) || offer.is_current) return null;
-        if (!offer.quoted_on) return { stale: true, text: 'Sense data' };
+        // Stored by an API that takes JSON: only a strict YYYY-MM-DD is a date.
+        if (typeof offer.quoted_on !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(offer.quoted_on)) {
+            return { stale: true, text: 'Sense data' };
+        }
         var d = new Date(offer.quoted_on + 'T00:00:00');
         if (isNaN(d.getTime())) return { stale: true, text: 'Sense data' };
         var days = Math.floor((Date.now() - d.getTime()) / 86400000);
@@ -460,7 +463,7 @@
                 + '<strong>' + escHtml(offer.supplier) + '</strong>'
                 + (offer.is_current ? ' <span class="badge-current">Actual</span>' : '')
                 + '<br><span class="offer-name">' + escHtml(offer.name) + '</span>'
-                + (dateInfo ? '<br><span class="offer-date">' + dateInfo.text
+                + (dateInfo ? '<br><span class="offer-date">' + escHtml(dateInfo.text)
                     + (dateInfo.stale ? ' <span class="badge-stale">Caducada</span>' : '') + '</span>' : '')
                 + '</div>'
                 + '<span class="offer-type-badge ' + typeCls + '">' + typeLabel + '</span>'

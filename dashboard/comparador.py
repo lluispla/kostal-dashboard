@@ -6,7 +6,7 @@ by 3.0TD period, and assembles all data needed for client-side bill computation.
 
 import json
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from config import INFLUXDB_BUCKET, OFFERS_PATH, PRICING_PATH
 from data import _get_period, _hourly_records, _cet_now, get_reference_fixed
@@ -41,8 +41,22 @@ def save_offers(data):
     _offers_cache = data
 
 
+def _clean_quoted_on(offer):
+    """Keep quoted_on only as a real YYYY-MM-DD date; anything else becomes None
+    (the page then shows the offer as undated, which reads as expired)."""
+    if "quoted_on" in offer:
+        value = offer["quoted_on"]
+        try:
+            ok = isinstance(value, str) and len(value) == 10 and bool(datetime.strptime(value, "%Y-%m-%d"))
+        except ValueError:
+            ok = False
+        offer["quoted_on"] = value if ok else None
+    return offer
+
+
 def add_offer(offer):
     """Add an offer, auto-generating an id if missing."""
+    _clean_quoted_on(offer)
     data = load_offers()
     if not offer.get("id"):
         offer["id"] = str(uuid.uuid4())[:8]
@@ -53,6 +67,7 @@ def add_offer(offer):
 
 def update_offer(offer_id, updates):
     """Update an existing offer by id. Returns updated offer or None."""
+    _clean_quoted_on(updates)
     data = load_offers()
     for i, o in enumerate(data["offers"]):
         if o["id"] == offer_id:
