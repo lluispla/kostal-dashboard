@@ -25,8 +25,6 @@
     function updateKPIs(data) {
         var a = data.annual;
         document.getElementById('kpi-iberdrola').textContent = fmt(a.iberdrola_total);
-        document.getElementById('kpi-holaluz').textContent = fmt(a.holaluz_total);
-        document.getElementById('kpi-som-periodes').textContent = fmt(a.som_periodes_total);
         document.getElementById('kpi-som-indexada').textContent = fmt(a.som_indexada_after_flux);
 
         // Best saving (largest of all alternatives vs Iberdrola)
@@ -70,8 +68,6 @@
 
         var months = data.monthly.map(function (m) { return m.month; });
         var iberData = data.monthly.map(function (m) { return m.iberdrola_total; });
-        var holaData = data.monthly.map(function (m) { return m.holaluz_total; });
-        var sperData = data.monthly.map(function (m) { return m.som_periodes_total; });
         var sidxData = data.monthly.map(function (m) { return m.som_indexada_total; });
         var fluxData = data.monthly.map(function (m) { return m.som_indexada_after_flux; });
 
@@ -81,24 +77,10 @@
                 labels: months,
                 datasets: [
                     {
-                        label: 'Iberdrola',
+                        label: 'Fixa de refer\u00e8ncia',
                         data: iberData,
                         backgroundColor: 'rgba(0, 43, 91, 0.7)',
                         borderColor: '#002B5B',
-                        borderWidth: 1,
-                    },
-                    {
-                        label: 'Holaluz',
-                        data: holaData,
-                        backgroundColor: 'rgba(233, 30, 99, 0.7)',
-                        borderColor: '#E91E63',
-                        borderWidth: 1,
-                    },
-                    {
-                        label: 'Som Per\u00edodes',
-                        data: sperData,
-                        backgroundColor: 'rgba(230, 126, 34, 0.7)',
-                        borderColor: '#E67E22',
                         borderWidth: 1,
                     },
                     {
@@ -152,18 +134,10 @@
         if (chartSavings) chartSavings.destroy();
 
         var months = data.monthly.map(function (m) { return m.month; });
-        var cumHola = [];
-        var cumPer = [];
         var cumIdx = [];
-        var runHola = 0;
-        var runPer = 0;
         var runIdx = 0;
         data.monthly.forEach(function (m) {
-            runHola += m.iberdrola_total - m.holaluz_total;
-            runPer += m.iberdrola_total - m.som_periodes_total;
             runIdx += m.iberdrola_total - m.som_indexada_after_flux;
-            cumHola.push(Math.round(runHola * 100) / 100);
-            cumPer.push(Math.round(runPer * 100) / 100);
             cumIdx.push(Math.round(runIdx * 100) / 100);
         });
 
@@ -173,29 +147,7 @@
                 labels: months,
                 datasets: [
                     {
-                        label: 'Holaluz vs Iberdrola',
-                        data: cumHola,
-                        borderColor: '#E91E63',
-                        backgroundColor: 'rgba(233, 30, 99, 0.1)',
-                        borderWidth: 2,
-                        fill: false,
-                        tension: 0.3,
-                        pointRadius: 4,
-                        pointBackgroundColor: '#E91E63',
-                    },
-                    {
-                        label: 'Som Per\u00edodes vs Iberdrola',
-                        data: cumPer,
-                        borderColor: '#E67E22',
-                        backgroundColor: 'rgba(230, 126, 34, 0.1)',
-                        borderWidth: 2,
-                        fill: false,
-                        tension: 0.3,
-                        pointRadius: 4,
-                        pointBackgroundColor: '#E67E22',
-                    },
-                    {
-                        label: 'Som Indexada + Flux vs Iberdrola',
+                        label: 'Indexada + Flux contra fixa de refer\u00e8ncia',
                         data: cumIdx,
                         borderColor: '#0C4DA2',
                         backgroundColor: 'rgba(12, 77, 162, 0.1)',
@@ -358,8 +310,6 @@
                 '<td style="text-align:right">' + fmtInt(m.export_kwh) + '</td>' +
                 '<td style="text-align:right">' + fmtNum(m.avg_omie_mwh, 1) + '</td>' +
                 '<td style="text-align:right">' + fmt(m.iberdrola_total) + '</td>' +
-                '<td style="text-align:right">' + fmt(m.holaluz_total) + '</td>' +
-                '<td style="text-align:right">' + fmt(m.som_periodes_total) + '</td>' +
                 '<td style="text-align:right">' + fmt(m.som_indexada_after_flux) + '</td>' +
                 '<td style="text-align:right">' + fmt(m.flux_credit_used) + '</td>' +
                 '<td style="text-align:right">' + fmt(m.flux_balance) + '</td>' +
@@ -379,10 +329,8 @@
             '<td style="text-align:right">' + fmtInt(a.total_export_kwh) + '</td>' +
             '<td style="text-align:right">' + fmtNum(a.avg_omie_mwh, 1) + '</td>' +
             '<td style="text-align:right">' + fmt(a.iberdrola_total) + '</td>' +
-            '<td style="text-align:right">' + fmt(a.holaluz_total) + '</td>' +
-            '<td style="text-align:right">' + fmt(a.som_periodes_total) + '</td>' +
             '<td style="text-align:right">' + fmt(a.som_indexada_after_flux) + '</td>' +
-            '<td colspan="2" style="text-align:right" class="' + savingClass + '">Estalvi: ' + fmt(a.saving_vs_iberdrola) + ' \u20ac</td>' +
+            '<td colspan="2" style="text-align:right" class="' + savingClass + '">Indexada vs fixa: ' + fmt(a.saving_vs_iberdrola) + ' \u20ac</td>' +
             '<td></td>';
         tbody.appendChild(tr);
     }

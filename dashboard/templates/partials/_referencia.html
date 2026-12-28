@@ -1,0 +1,16 @@
+<!-- What "the fixed tariff" in every comparison is, and how fresh it is -->
+{% set r = d.referencia if d is defined and d.referencia is defined else referencia %}
+<div class="refprice-note{% if r.stale %} refprice-note-stale{% endif %}">
+    <strong>Fixa de refer&egrave;ncia.</strong>
+    {% if r.source == "antic" %}
+    No hi ha futurs OMIP desats, o sigui que de moment es compara amb l'antic contracte d'Iberdrola
+    ({{ r.flat_eur_kwh|num(4) }}&nbsp;&euro;/kWh), que ja no es pot signar. La xifra no serveix per decidir res.
+    {% else %}
+    El preu fix que surt dels futurs OMIP d'Espanya per als propers dotze mesos
+    (<strong>{{ r.forward_eur_mwh|num(1) }}&nbsp;&euro;/MWh</strong>{% if r.session_date %}, dada del {{ r.session_date[8:10] }}/{{ r.session_date[5:7] }}/{{ r.session_date[0:4] }}{% endif %}{% if r.source == "manual" %}, entrada a m&agrave;{% endif %}),
+    amb p&egrave;rdues, peatges, c&agrave;rrecs, el mateix marge que Som i {{ (r.risk_premium_eur_kwh * 1000)|num(0) }}&nbsp;&euro;/MWh de prima de risc:
+    {% for p in ["P1", "P2", "P3", "P4", "P5", "P6"] %}{{ p }}&nbsp;{{ r.energy_eur_kwh[p]|num(3) }}{% if not loop.last %} &middot; {% endif %}{% endfor %}&nbsp;&euro;/kWh.
+    No &eacute;s l'oferta de cap comercialitzadora: &eacute;s el n&uacute;mero contra el qual jutjar un pressupost.
+    {% if r.stale %}<br><strong>Dada antiga</strong>{% if r.age_days is not none %} ({{ r.age_days }} dies){% endif %}: OMIP no s'ha pogut llegir darrerament.{% endif %}
+    {% endif %}
+</div>

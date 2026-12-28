@@ -68,8 +68,26 @@
 
     // Inject reference offers
     var refOffers = buildReferenceOffers();
+    // The fixed price today's futures imply (built by the server): the yardstick
+    // for every fixed quote below.
+    if (data.reference_offer) offers.push(data.reference_offer);
     for (var ri = 0; ri < refOffers.length; ri++) {
         offers.push(refOffers[ri]);
+    }
+
+    // A quote is a price for the day it was made. Without a date, or past
+    // offer_max_age_days, it is shown as expired: it can no longer be signed.
+    function offerDateInfo(offer) {
+        if (isReferenceOffer(offer) || offer.is_current) return null;
+        // Stored by an API that takes JSON: only a strict YYYY-MM-DD is a date.
+        if (typeof offer.quoted_on !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(offer.quoted_on)) {
+            return { stale: true, text: 'Sense data' };
+        }
+        var d = new Date(offer.quoted_on + 'T00:00:00');
+        if (isNaN(d.getTime())) return { stale: true, text: 'Sense data' };
+        var days = Math.floor((Date.now() - d.getTime()) / 86400000);
+        var text = 'Oferta del ' + offer.quoted_on.slice(8, 10) + '/' + offer.quoted_on.slice(5, 7) + '/' + offer.quoted_on.slice(0, 4);
+        return { stale: days > (data.offer_max_age_days || 60), text: text };
     }
     var currentScenario = 'real';
     var pctByPeriod = clone(data.scenarios.real);
@@ -392,6 +410,8 @@
             card.className = 'offer-card'
                 + (offer.is_current ? ' offer-current' : '')
                 + (isRef ? ' offer-reference' : '');
+            var dateInfo = offerDateInfo(offer);
+            if (dateInfo && dateInfo.stale) card.className += ' offer-stale';
 
             var typeLabel, typeCls;
             if (isRef) {
@@ -443,6 +463,8 @@
                 + '<strong>' + escHtml(offer.supplier) + '</strong>'
                 + (offer.is_current ? ' <span class="badge-current">Actual</span>' : '')
                 + '<br><span class="offer-name">' + escHtml(offer.name) + '</span>'
+                + (dateInfo ? '<br><span class="offer-date">' + escHtml(dateInfo.text)
+                    + (dateInfo.stale ? ' <span class="badge-stale">Caducada</span>' : '') + '</span>' : '')
                 + '</div>'
                 + '<span class="offer-type-badge ' + typeCls + '">' + typeLabel + '</span>'
                 + '</div>'
@@ -502,6 +524,9 @@
         modal.style.display = 'flex';
         document.getElementById('modal-title').textContent = offer ? 'Editar oferta' : 'Nova oferta';
         document.getElementById('form-offer-id').value = offer ? offer.id : '';
+        // A new offer is dated today; an old one without a date stays without
+        // one until somebody says when it was quoted.
+        document.getElementById('form-quoted-on').value = offer ? (offer.quoted_on || '') : new Date().toISOString().slice(0, 10);
         document.getElementById('form-supplier').value = offer ? offer.supplier : '';
         document.getElementById('form-name').value = offer ? offer.name : '';
         document.getElementById('form-type').value = offer ? offer.type : 'fixed';
@@ -549,6 +574,7 @@
             name: document.getElementById('form-name').value.trim(),
             type: type,
             is_current: false,
+            quoted_on: document.getElementById('form-quoted-on').value || null,
             discount_energy_pct: parseFloat(document.getElementById('form-discount').value) || 0,
             injection_eur_kwh: parseFloat(document.getElementById('form-injection').value) || 0,
             fixed_charges_eur_day: parseFloat(document.getElementById('form-fixed-charges').value) || 0,
@@ -762,7 +788,9 @@
             var badge = '';
             if (r.offer.id === winnerId) badge += '<span class="winner-badge">Millor preu</span> ';
             if (r.offer.is_current) badge += '<span class="badge-current">Actual</span> ';
-            if (isReferenceOffer(r.offer)) badge += '<span class="badge-reference">Ref. indexada</span> ';
+            if (isReferenceOffer(r.offer)) badge += '<span class="badge-reference">' + (r.offer.type === 'fixed' ? 'Ref. fixa' : 'Ref. indexada') + '</span> ';
+            var rDate = offerDateInfo(r.offer);
+            if (rDate && rDate.stale) badge += '<span class="badge-stale">Caducada</span> ';
             h += '<th' + cls + '>' + badge
                 + escHtml(r.offer.supplier)
                 + '<br><small>' + escHtml(r.offer.name) + '</small></th>';

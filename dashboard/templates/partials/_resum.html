@@ -39,13 +39,13 @@
         </div>
 
         <div class="kpi-card">
-            <div class="label">Mes complet: Som vs Iberdrola</div>
-            <div class="description">Projecci&oacute; a {{ d.economia.bill_days_total }} dies, sense IVA. Som {{ d.economia.bill_som_projected|num(0) }}&nbsp;&euro; &middot; Iberdrola {{ d.economia.bill_iber_projected|num(0) }}&nbsp;&euro;</div>
+            <div class="label">Mes complet: indexada vs fixa d'avui</div>
+            <div class="description">Projecci&oacute; a {{ d.economia.bill_days_total }} dies, sense IVA. Som {{ d.economia.bill_som_projected|num(0) }}&nbsp;&euro; &middot; fixa de refer&egrave;ncia {{ d.economia.bill_iber_projected|num(0) }}&nbsp;&euro;</div>
             <div class="value" data-diff-color>
                 <span data-field="economia.bill_diff_projected" data-fmt="+2">{{ d.economia.bill_diff_projected|num(2, true) }}</span>
                 <span class="unit">&euro;</span>
             </div>
-            {{ diff_caption(d.economia.bill_diff_projected, "Som surt m&eacute;s barata"|safe, "Iberdrola sortiria m&eacute;s barata"|safe) }}
+            {{ diff_caption(d.economia.bill_diff_projected, "Som surt m&eacute;s barata"|safe, "La fixa sortiria m&eacute;s barata"|safe) }}
         </div>
     </div>
 </div>
