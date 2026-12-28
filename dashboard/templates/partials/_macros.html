@@ -1,0 +1,7 @@
+{# Says in words who a signed difference favours, so nobody has to decode the sign.
+   refresh.js keeps the text in step with the live value (data-diff-caption). #}
+{% macro diff_caption(value, pos, neg) -%}
+<div class="kpi-pct diff-caption" data-diff-caption data-pos="{{ pos }}" data-neg="{{ neg }}" data-zero="Igual">
+    {%- if value > 0.005 %}{{ pos }}{% elif value < -0.005 %}{{ neg }}{% else %}Igual{% endif -%}
+</div>
+{%- endmacro %}

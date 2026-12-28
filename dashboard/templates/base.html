@@ -33,25 +33,18 @@
     <div class="martini-stripe"></div>
 
     <!-- Navigation -->
-    <nav class="nav">
-        <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Dashboard</a>
-        <a href="{{ url_for('factures') }}" class="{% if request.endpoint in ('factures', 'factures_upload', 'factures_analysis') %}active{% endif %}">Factures</a>
-        <a href="{{ url_for('comparador') }}" class="{% if request.endpoint == 'comparador' %}active{% endif %}">Comparador</a>
-        <a href="{{ url_for('estadistiques') }}" class="{% if request.endpoint == 'estadistiques' %}active{% endif %}">Estad&iacute;stiques</a>
-        <a href="{{ url_for('historic') }}" class="{% if request.endpoint == 'historic' %}active{% endif %}">Hist&ograve;ric</a>
-        <a href="{{ url_for('previsio_solar') }}" class="{% if request.endpoint == 'previsio_solar' %}active{% endif %}">&#9728; Previsi&oacute; Solar</a>
-        <a href="{{ url_for('amortitzacio') }}" class="{% if request.endpoint == 'amortitzacio' %}active{% endif %}">Amortitzaci&oacute;</a>
-        <a href="{{ url_for('recomanacions') }}" class="{% if request.endpoint == 'recomanacions' %}active{% endif %}">Recomanacions</a>
-        <a href="{{ url_for('optimitzador') }}" class="{% if request.endpoint == 'optimitzador' %}active{% endif %}">&#128202; MJF Hist&ograve;ric</a>
-        <a href="{{ url_for('programador') }}" class="{% if request.endpoint == 'programador' %}active{% endif %}">&#128197; Programador</a>
-        <a href="{{ url_for('consum_model') }}" class="{% if request.endpoint == 'consum_model' %}active{% endif %}">&#128200; Model Consum</a>
-        {# Vehicle Solar tab hidden — EV6 V2H not commercially available in EU 2026, see memory/ev6_v2h_review_2026_04_26.md #}
-        <a href="{{ url_for('vehicle_solar') }}" class="{% if request.endpoint == 'vehicle_solar' %}active{% endif %}">&#128663; Vehicle Solar</a>
-        <a href="{{ url_for('consum_preus') }}" class="{% if request.endpoint == 'consum_preus' %}active{% endif %}">Consum i Preus</a>
-        <a href="{{ url_for('pla_hivern') }}" class="{% if request.endpoint == 'pla_hivern' %}active{% endif %}">&#10052; Pla Hivern</a>
-        <a href="{{ url_for('comparacio_anual') }}" class="{% if request.endpoint == 'comparacio_anual' %}active{% endif %}">Comparaci&oacute; Anual</a>
-        <a href="{{ url_for('configuracio') }}" class="{% if request.endpoint in ('configuracio', 'save_configuracio') %}active{% endif %}">Configuraci&oacute;</a>
+    <nav class="nav" aria-label="Seccions">
+        {% for g in nav_groups %}
+        <a href="{{ url_for(g.endpoint) }}" class="{% if g.active %}active{% endif %}">{{ g.title }}</a>
+        {% endfor %}
     </nav>
+    {% if nav_pages|length > 1 %}
+    <nav class="subnav" aria-label="Pàgines de la secció">
+        {% for pg in nav_pages %}
+        <a href="{{ url_for(pg.endpoint) }}" class="{% if pg.active %}active{% endif %}">{{ pg.label }}</a>
+        {% endfor %}
+    </nav>
+    {% endif %}
 
     <!-- Content -->
     <div class="container">
@@ -69,6 +62,22 @@
         Binomi Produccions SL &mdash; Planta Solar PIKO 15 + PIKO CI 50 &mdash; 65 kWp
     </div>
 
+    <script>
+    // One number format for every page: Catalan (1.234,56). Mirrors
+    // format_num() in app.py; a value that rounds to zero loses its sign.
+    function fmtNum(v, decimals, sign) {
+        if (v === null || v === undefined || v === '' || isNaN(Number(v))) return 'n/d';
+        var d = decimals == null ? 2 : decimals;
+        var f = Math.pow(10, d);
+        var n = Math.round(Number(v) * f) / f;
+        if (n === 0) n = 0;
+        var txt = Math.abs(n).toLocaleString('ca-ES', {
+            minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always'
+        });
+        if (n < 0) return '\u2212' + txt;
+        return (sign && n > 0 ? '+' : '') + txt;
+    }
+    </script>
     <script>
     // Sticky nav shadow
     (function() {

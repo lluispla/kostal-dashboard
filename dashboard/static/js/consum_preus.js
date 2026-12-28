@@ -124,7 +124,7 @@
                     },
                     y: {
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(1) + ' kWh'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 1) + ' kWh'; } },
                         grid: { color: '#f0f0f0' },
                     },
                 },
@@ -144,7 +144,7 @@
                                 return h ? (PERIOD_NAMES[h.period] || h.period) : '';
                             },
                             label: function (ctx) {
-                                return 'Consum: ' + ctx.parsed.y.toFixed(2) + ' kWh';
+                                return 'Consum: ' + fmtNum(ctx.parsed.y, 2) + ' kWh';
                             },
                         },
                     },
@@ -195,7 +195,7 @@
                     },
                     y: {
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(3) + ' \u20ac'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 3) + ' \u20ac'; } },
                         grid: { color: '#f0f0f0' },
                     },
                 },
@@ -215,7 +215,7 @@
                                 return h ? (PERIOD_NAMES[h.period] || h.period) : '';
                             },
                             label: function (ctx) {
-                                return 'Preu: ' + ctx.parsed.y.toFixed(5) + ' \u20ac/kWh';
+                                return 'Preu: ' + fmtNum(ctx.parsed.y, 5) + ' \u20ac/kWh';
                             },
                         },
                     },
@@ -280,7 +280,7 @@
                     y: {
                         stacked: true,
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(2) + ' \u20ac'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 2) + ' \u20ac'; } },
                         grid: { color: '#f0f0f0' },
                     },
                 },
@@ -295,14 +295,14 @@
                                 return d.toLocaleDateString('ca-ES') + ' ' + d.getHours() + ':00';
                             },
                             label: function (ctx) {
-                                return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(4) + ' \u20ac';
+                                return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 4) + ' \u20ac';
                             },
                             afterBody: function (items) {
                                 var idx = items[0].dataIndex;
                                 var h = data.hourly[idx];
                                 if (!h) return '';
                                 var total = h.energy_cost + h.power_cost;
-                                return 'Total: ' + total.toFixed(4) + ' \u20ac';
+                                return 'Total: ' + fmtNum(total, 4) + ' \u20ac';
                             },
                         },
                     },

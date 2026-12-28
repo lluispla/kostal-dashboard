@@ -1867,6 +1867,16 @@ def get_energia():
     # gap (y = null) wherever the plant total was incomplete.
     gen_dict = {p["x"]: p["y"] for p in generation}
     grid_dict = {p["x"]: p["y"] for p in grid_curve}
+    # The last window of each query is stamped with its own now(), so the two
+    # newest points differ by milliseconds and were never added together: the
+    # curve ended with "generation only" followed by "grid only", which at
+    # night draws a drop to zero. Put the newest generation point on the grid
+    # point's timestamp so the pair is summed like every other minute.
+    if generation and grid_curve:
+        g_last, k_last = generation[-1]["x"], grid_curve[-1]["x"]
+        if (g_last != k_last and g_last[:16] == k_last[:16]
+                and g_last not in grid_dict and k_last not in gen_dict):
+            gen_dict[k_last] = gen_dict.pop(g_last)
     all_times = sorted(set(gen_dict) | set(grid_dict))
     # Two series that tile the day: `consumption` holds the minutes where every
     # inverter reported, `consumption_est` the reconstructed ones. Separate

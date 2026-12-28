@@ -302,7 +302,7 @@
 
 {% block scripts %}
 <script>
-function fmt(v, d) { return (v === null || v === undefined) ? '--' : Number(v).toFixed(d === undefined ? 1 : d); }
+function fmt(v, d) { return (v === null || v === undefined) ? '--' : fmtNum(v, d === undefined ? 1 : d); }
 
 fetch('/api/pla-hivern')
     .then(function (r) { return r.json(); })

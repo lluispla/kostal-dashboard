@@ -18,6 +18,26 @@ app.secret_key = os.urandom(24)
 os.makedirs(INVOICES_DIR, exist_ok=True)
 
 
+def format_num(value, decimals=2, sign=False):
+    """One number format for every page: Catalan (1.234,56), or 'n/d' for None.
+
+    A value that rounds to zero is printed without a minus sign, so a
+    -0.004 never shows as "-0,00".
+    """
+    if value is None:
+        return "n/d"
+    n = round(float(value), int(decimals))
+    if n == 0:
+        n = 0.0
+    txt = f"{abs(n):,.{int(decimals)}f}".replace(",", "\u00a0").replace(".", ",").replace("\u00a0", ".")
+    if n < 0:
+        return "\u2212" + txt
+    return ("+" + txt) if sign and n > 0 else txt
+
+
+app.add_template_filter(format_num, "num")
+
+
 @app.template_filter("nd")
 def _format_or_nd(value, spec="%.0f"):
     """Format a number, or render 'n/d' when it is None.
@@ -26,7 +46,58 @@ def _format_or_nd(value, spec="%.0f"):
     an inverter is offline). Formatting that as a number would print a confident
     0 for a quantity nobody knows.
     """
-    return "n/d" if value is None else spec % value
+    m = re.fullmatch(r"%(\+?)\.(\d)f", spec)
+    if not m:
+        return "n/d" if value is None else spec % value
+    return format_num(value, int(m.group(2)), bool(m.group(1)))
+
+
+# Menu: four groups instead of sixteen tabs in a row. Each page is
+# (endpoint, label, other endpoints that belong to the same page).
+NAV_GROUPS = [
+    ("Avui", [
+        ("index", "Ara", ()),
+        ("detall", "Economia i detall", ()),
+        ("previsio_solar", "Previsi\u00f3 solar", ()),
+        ("programador", "Programador", ()),
+        ("recomanacions", "Recomanacions", ()),
+    ]),
+    ("Factures i tarifes", [
+        ("factures", "Factures", ("factures_upload", "factures_upload_csv", "factures_analysis")),
+        ("comparador", "Comparador d'ofertes", ()),
+        ("consum_preus", "Consum i preus", ()),
+        ("pla_hivern", "Pla d'hivern", ()),
+    ]),
+    ("An\u00e0lisi", [
+        ("estadistiques", "Estad\u00edstiques", ()),
+        ("historic", "Hist\u00f2ric", ()),
+        ("comparacio_anual", "Comparaci\u00f3 anual", ()),
+        ("consum_model", "Model de consum", ()),
+        ("optimitzador", "MJF hist\u00f2ric", ()),
+        ("amortitzacio", "Amortitzaci\u00f3", ()),
+        ("vehicle_solar", "Vehicle solar", ()),
+    ]),
+    ("Configuraci\u00f3", [
+        ("configuracio", "Configuraci\u00f3", ("save_configuracio",)),
+    ]),
+]
+
+
+@app.context_processor
+def _nav_context():
+    current = request.endpoint
+    groups, active_pages = [], []
+    for title, pages in NAV_GROUPS:
+        is_active = any(current == ep or current in extra for ep, _, extra in pages)
+        items = [
+            {"endpoint": ep, "label": label,
+             "active": current == ep or current in extra}
+            for ep, label, extra in pages
+        ]
+        groups.append({"title": title, "endpoint": pages[0][0], "active": is_active})
+        if is_active:
+            active_pages = items
+    return {"nav_groups": groups, "nav_pages": active_pages}
 
 
 # ---------------------------------------------------------------------------
@@ -36,7 +107,14 @@ def _format_or_nd(value, spec="%.0f"):
 @app.route("/")
 def index():
     data = get_all_dashboard_data()
-    return render_template("dashboard.html", d=data)
+    return render_template("dashboard.html", d=data, view="portada")
+
+
+@app.route("/detall")
+def detall():
+    """Everything that used to sit under the fold of the main page."""
+    data = get_all_dashboard_data()
+    return render_template("dashboard.html", d=data, view="detall")
 
 
 @app.route("/api/dashboard")

@@ -34,7 +34,7 @@
             <div class="label">Des de xarxa</div>
             <div class="description">Energia importada de la xarxa el&egrave;ctrica</div>
             <div class="value val-red">
-                <span data-field="energia.from_grid_kwh" data-fmt="1">{{ "%.1f"|format(d.energia.from_grid_kwh) }}</span>
+                <span data-field="energia.from_grid_kwh" data-fmt="1">{{ d.energia.from_grid_kwh|num(1) }}</span>
                 <span class="unit">kWh</span>
             </div>
             <div class="kpi-pct val-red">
@@ -45,7 +45,7 @@
             <div class="label">Pèrdua per sobretensió avui</div>
             <div class="description">Estimació d'energia perduda quan tensió &gt;253V (límit superior)</div>
             <div class="value {% if d.energia.curtailment_kwh > 0 %}val-red{% else %}val-muted{% endif %}">
-                <span data-field="energia.curtailment_kwh" data-fmt="2">{{ "%.2f"|format(d.energia.curtailment_kwh) }}</span>
+                <span data-field="energia.curtailment_kwh" data-fmt="2">{{ d.energia.curtailment_kwh|num(2) }}</span>
                 <span class="unit">kWh</span>
             </div>
         </div>
@@ -57,7 +57,7 @@
             <div class="label">Previsi&oacute; solar avui</div>
             <div class="description">Open-Meteo irradi&agrave;ncia &times; 65 kWp (L'Escala)</div>
             <div class="value val-yellow">
-                <span data-field="forecast.total_today_kwh" data-fmt="1">{{ "%.1f"|format(d.forecast.total_today_kwh) }}</span>
+                <span data-field="forecast.total_today_kwh" data-fmt="1">{{ d.forecast.total_today_kwh|num(1) }}</span>
                 <span class="unit">kWh</span>
             </div>
         </div>
@@ -65,7 +65,7 @@
             <div class="label">Previsi&oacute; solar dem&agrave;</div>
             <div class="description">Producci&oacute; esperada per dem&agrave;</div>
             <div class="value val-yellow">
-                <span data-field="forecast.total_tomorrow_kwh" data-fmt="1">{{ "%.1f"|format(d.forecast.total_tomorrow_kwh) }}</span>
+                <span data-field="forecast.total_tomorrow_kwh" data-fmt="1">{{ d.forecast.total_tomorrow_kwh|num(1) }}</span>
                 <span class="unit">kWh</span>
             </div>
         </div>
@@ -73,18 +73,18 @@
             <div class="label">Producci&oacute; perduda avui</div>
             <div class="description">Potencial no produ&iuml;t (sense abocament a xarxa)</div>
             <div class="value val-red">
-                <span data-field="lost_production.lost_today_kwh" data-fmt="1">{{ "%.1f"|format(d.lost_production.lost_today_kwh) }}</span>
+                <span data-field="lost_production.lost_today_kwh" data-fmt="1">{{ d.lost_production.lost_today_kwh|num(1) }}</span>
                 <span class="unit">kWh</span>
-                <span class="unit" style="font-size:0.7rem; margin-left:0.3rem;">({{ "%.2f"|format(d.lost_production.lost_today_eur) }} &euro;)</span>
+                <span class="unit" style="font-size:0.7rem; margin-left:0.3rem;">({{ d.lost_production.lost_today_eur|num(2) }} &euro;)</span>
             </div>
         </div>
         <div class="kpi-card">
             <div class="label">Producci&oacute; perduda mes</div>
-            <div class="description">Acumulat {{ d.last_update[:5] }} &mdash; a preu OMIE mitjà ({{ "%.4f"|format(d.lost_production.avg_omie_eur_kwh) }} &euro;/kWh)</div>
+            <div class="description">Acumulat {{ d.last_update[:5] }} &mdash; a preu OMIE mitjà ({{ d.lost_production.avg_omie_eur_kwh|num(4) }} &euro;/kWh)</div>
             <div class="value val-red">
-                <span data-field="lost_production.lost_month_kwh" data-fmt="1">{{ "%.1f"|format(d.lost_production.lost_month_kwh) }}</span>
+                <span data-field="lost_production.lost_month_kwh" data-fmt="1">{{ d.lost_production.lost_month_kwh|num(1) }}</span>
                 <span class="unit">kWh</span>
-                <span class="unit" style="font-size:0.7rem; margin-left:0.3rem;">({{ "%.2f"|format(d.lost_production.lost_month_eur) }} &euro;)</span>
+                <span class="unit" style="font-size:0.7rem; margin-left:0.3rem;">({{ d.lost_production.lost_month_eur|num(2) }} &euro;)</span>
             </div>
         </div>
     </div>

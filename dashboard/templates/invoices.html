@@ -93,7 +93,7 @@
                 </div>
             </div>
             {% if inv.total %}
-            <div class="total">{{ "%.2f"|format(inv.total) }} &euro;</div>
+            <div class="total">{{ inv.total|num(2) }} &euro;</div>
             {% endif %}
             <a href="{{ url_for('factures_analysis', filename=inv.filename.replace('.pdf', '.json')) }}">Veure an&agrave;lisi &rarr;</a>
         </div>
@@ -126,7 +126,7 @@
             var tbody = document.getElementById('trends-tbody');
             data.summaries.forEach(function(s) {
                 var tr = document.createElement('tr');
-                var devText = s.deviation_pct !== null ? s.deviation_pct.toFixed(1) + '%' : '—';
+                var devText = s.deviation_pct !== null ? fmtNum(s.deviation_pct, 1) + '%' : '—';
                 var devClass = '';
                 if (s.deviation_pct !== null) {
                     if (Math.abs(s.deviation_pct) <= 2) devClass = 'deviation-ok';
@@ -134,9 +134,9 @@
                     else devClass = 'deviation-error';
                 }
                 tr.innerHTML = '<td>' + s.billing_start + ' — ' + s.billing_end + '</td>'
-                    + '<td style="text-align:right;">' + s.total.toFixed(2) + '</td>'
-                    + '<td style="text-align:right;">' + s.total_kwh.toFixed(1) + '</td>'
-                    + '<td style="text-align:right;">' + s.effective_eur_kwh.toFixed(4) + '</td>'
+                    + '<td style="text-align:right;">' + fmtNum(s.total, 2) + '</td>'
+                    + '<td style="text-align:right;">' + fmtNum(s.total_kwh, 1) + '</td>'
+                    + '<td style="text-align:right;">' + fmtNum(s.effective_eur_kwh, 4) + '</td>'
                     + '<td style="text-align:right;" class="' + devClass + '">' + devText + '</td>';
                 tbody.appendChild(tr);
             });
@@ -203,7 +203,7 @@
                                 type: 'linear',
                                 position: 'right',
                                 beginAtZero: true,
-                                ticks: { color: '#E63946', callback: function(v) { return v.toFixed(3); } },
+                                ticks: { color: '#E63946', callback: function(v) { return fmtNum(v, 3); } },
                                 grid: { drawOnChartArea: false },
                             },
                         }

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}{{ 'Economia i detall' if view == 'detall' else 'Ara' }}{% endblock %}
 
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
@@ -7,60 +7,61 @@
 {% endblock %}
 
 {% block content %}
-{% include "partials/_hero.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
+{% set sep %}<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>{% endset %}
+{% if view == "detall" %}
+{# Everything behind the front page, most-used first. #}
 {% include "partials/_economia.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
-{% include "partials/_compensacio.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
-{% include "partials/_preus_negatius.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
-{% include "partials/_maximetre.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
-{% include "partials/_reactiva.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
-{% include "partials/_bateria.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
+{{ sep }}
 {% include "partials/_energia.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
+{{ sep }}
 {% include "partials/_mercat.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
+{{ sep }}
 {% include "partials/_previsio.html" %}
+{{ sep }}
+{% include "partials/_maximetre.html" %}
+{{ sep }}
+{% include "partials/_reactiva.html" %}
+{{ sep }}
+{% include "partials/_bateria.html" %}
+{{ sep }}
 
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
-
-{% include "partials/_inversors.html" %}
-
-<div class="martini-stripe-thin" style="margin-bottom: 1.5rem;"></div>
+{# A section that is all zeros stays folded: one line says so, and it opens on click. #}
+{% if d.compensacio.surplus_raw|default(0) > 0 %}
+{% include "partials/_compensacio.html" %}
+{% else %}
+<details class="quiet-section">
+    <summary>Compensaci&oacute; simplificada &mdash; sense excedents aquest mes</summary>
+    {% include "partials/_compensacio.html" %}
+</details>
+{% endif %}
+{{ sep }}
+{% if d.negatius.neg_hours_month|default(0) > 0 or d.negatius.is_negative_now %}
+{% include "partials/_preus_negatius.html" %}
+{% else %}
+<details class="quiet-section">
+    <summary>Preus negatius OMIE &mdash; cap hora amb preu negatiu aquest mes</summary>
+    {% include "partials/_preus_negatius.html" %}
+</details>
+{% endif %}
+{% else %}
+{# Front page: what is happening now, the month in four numbers, the plant's state. #}
+{% include "partials/_hero.html" %}
+{{ sep }}
+{% include "partials/_resum.html" %}
 
 <!-- Dynamic Analysis -->
 <div class="section">
     <div class="section-header">
         <span class="icon">&#128218;</span>
-        <h2>An&agrave;lisi del Dia</h2>
+        <h2>An&agrave;lisi del dia</h2>
     </div>
     <div class="settings-card" style="padding: 1.5rem;">
         <p id="dash-analysis" style="font-size: 0.92rem; line-height: 1.75; margin: 0; color: var(--text); text-align: justify;">--</p>
     </div>
 </div>
+{{ sep }}
+{% include "partials/_inversors.html" %}
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
@@ -88,17 +89,17 @@
         var p = d.previsio || {};
         var bat = d.bateria || {};
         var comp = d.compensacio || {};
-        function f(v) { return (v||0).toLocaleString('ca',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-        function f0(v) { return (v||0).toLocaleString('ca',{maximumFractionDigits:0}); }
+        function f(v) { return fmtNum(v||0, 2); }
+        function f0(v) { return fmtNum(v||0, 0); }
 
         var paras = [];
 
         // Energy overview
         // null (not 0) when an inverter is offline \u2014 see energia.offline_inverters
         var selfPct = en.self_consumption_rate;
-        var genKw = en.plant_power_w ? (en.plant_power_w/1000).toFixed(1) : '0';
-        var consKw = en.consumption_w == null ? null : (en.consumption_w/1000).toFixed(1);
-        var gridKw = en.grid_flow_w ? (en.grid_flow_w/1000).toFixed(1) : '0';
+        var genKw = fmtNum((en.plant_power_w||0)/1000, 1);
+        var consKw = en.consumption_w == null ? null : fmtNum(en.consumption_w/1000, 1);
+        var gridKw = fmtNum(Math.abs(en.grid_flow_w||0)/1000, 1);
         var gridDir = (en.grid_flow_w||0) < 0 ? 'exportant' : 'importar';
         var offline = en.offline_inverters || [];
         if (offline.length) {
@@ -112,9 +113,9 @@
             'Ara mateix la planta genera <strong>' + genKw + ' kW</strong> i l\'empresa consumeix <strong>' +
             (consKw == null ? 'n/d' : consKw + ' kW') + '</strong>. ' +
             (en.grid_flow_w < -100
-                ? 'Hi ha excedent: s\'estan <strong>exportant ' + Math.abs(parseFloat(gridKw)).toFixed(1) + ' kW</strong> a la xarxa.'
-                : 'S\'estan <strong>importar ' + gridKw + ' kW</strong> de la xarxa.') +
-            ' La taxa d\'autoconsum avui \u00e9s del <strong>' + (selfPct == null ? 'n/d' : selfPct + '%') + '</strong>.'
+                ? 'Hi ha excedent: s\'estan <strong>exportant ' + gridKw + ' kW</strong> a la xarxa.'
+                : 'S\'estan <strong>important ' + gridKw + ' kW</strong> de la xarxa.') +
+            ' La taxa d\'autoconsum avui \u00e9s del <strong>' + (selfPct == null ? 'n/d' : fmtNum(selfPct, 1) + '\u00a0%') + '</strong>.'
         );
 
         // Economics
@@ -128,7 +129,9 @@
             '(autoconsum + excedents) i l\'acumulat del mes \u00e9s de <strong>' + f(benefitMonth) + ' \u20ac</strong>. ' +
             'La factura projectada amb Som Indexada \u00e9s de <strong>' + f(billSom) + ' \u20ac</strong> (pre-IVA), ' +
             'mentre que amb Iberdrola seria de <strong>' + f(billIber) + ' \u20ac</strong> \u2014 ' +
-            'un estalvi de <strong>' + f(diffProj) + ' \u20ac</strong> aquest mes.'
+            (diffProj >= 0
+                ? 'un estalvi de <strong>' + f(diffProj) + ' \u20ac</strong> aquest mes.'
+                : 'aquest mes Som surt <strong>' + f(-diffProj) + ' \u20ac</strong> m\u00e9s cara.')
         );
 
         // Market
@@ -137,7 +140,7 @@
         var dayFlag = m.day_flag || '';
         var dayText = dayFlag === 'cheap' ? 'un dia barat' : (dayFlag === 'expensive' ? 'un dia car' : 'un dia normal');
         paras.push(
-            'El preu OMIE actual \u00e9s de <strong>' + omie.toFixed(1) + ' \u20ac/MWh</strong> (' +
+            'El preu OMIE actual \u00e9s de <strong>' + fmtNum(omie, 1) + ' \u20ac/MWh</strong> (' +
             period + '). Avui \u00e9s ' + dayText + ' al mercat majorista.'
         );
 
@@ -150,7 +153,7 @@
             );
         } else if (ratio < 50) {
             paras.push(
-                'La compensaci\u00f3 d\'excedents \u00e9s baixa (' + ratio.toFixed(0) + '% del cost d\'energia). ' +
+                'La compensaci\u00f3 d\'excedents \u00e9s baixa (' + fmtNum(ratio, 0) + '% del cost d\'energia). ' +
                 'Hi ha marge per aprofitar m\u00e9s els excedents.'
             );
         }

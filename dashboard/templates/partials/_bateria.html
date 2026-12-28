@@ -20,7 +20,7 @@
             <div class="label">Import evitat (mes)</div>
             <div class="description">Energia que s'hauria importat de xarxa</div>
             <div class="value val-green">
-                <span data-field="bateria.avoided_import_kwh" data-fmt="1">{{ "%.1f"|format(d.bateria.avoided_import_kwh) }}</span>
+                <span data-field="bateria.avoided_import_kwh" data-fmt="1">{{ d.bateria.avoided_import_kwh|num(1) }}</span>
                 <span class="unit">kWh</span>
             </div>
         </div>
@@ -29,7 +29,7 @@
             <div class="label">Estalvi mensual</div>
             <div class="description">Cost evitat per desc&agrave;rrega de bateria</div>
             <div class="value val-green">
-                <span data-field="bateria.savings_month" data-fmt="2">{{ "%.2f"|format(d.bateria.savings_month) }}</span>
+                <span data-field="bateria.savings_month" data-fmt="2">{{ d.bateria.savings_month|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -38,7 +38,7 @@
             <div class="label">Estalvi anual estimat</div>
             <div class="description">Extrapolaci&oacute; a 365 dies</div>
             <div class="value val-blue">
-                <span data-field="bateria.savings_annual_est" data-fmt="2">{{ "%.2f"|format(d.bateria.savings_annual_est) }}</span>
+                <span data-field="bateria.savings_annual_est" data-fmt="2">{{ d.bateria.savings_annual_est|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -65,10 +65,10 @@
                 {% for s in d.bateria.sizing %}
                 <tr{% if s.capacity == d.bateria.config.capacity_kwh %} style="background:rgba(12,77,162,0.08); font-weight:600;"{% endif %}>
                     <td>{{ s.capacity }}</td>
-                    <td>{{ "%.2f"|format(s.savings_month) }}</td>
-                    <td>{{ "%.2f"|format(s.savings_annual_est) }}</td>
+                    <td>{{ s.savings_month|num(2) }}</td>
+                    <td>{{ s.savings_annual_est|num(2) }}</td>
                     <td>{{ "{:,.0f}".format(s.cost_est) }}</td>
-                    <td>{{ "%.1f"|format(s.payback_years) }}</td>
+                    <td>{{ s.payback_years|num(1) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

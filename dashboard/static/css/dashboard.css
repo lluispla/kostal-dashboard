@@ -1431,6 +1431,7 @@ body.kiosk {
     background: var(--white);
 }
 body.kiosk .nav,
+body.kiosk .subnav,
 body.kiosk .footer,
 body.kiosk .martini-stripe-thin,
 body.kiosk .kpi-card .description {
@@ -1752,3 +1753,55 @@ body.kiosk .chart-wrap h3 {
 /* Pla Hivern — horizontal scroll for the decision tables on narrow screens */
 .table-wrap { overflow-x: auto; }
 .table-wrap .data-table { width: 100%; min-width: 520px; }
+
+
+/* -- Second-level menu: the pages of the active section -------------------- */
+.subnav {
+    background: var(--white);
+    border-bottom: 1px solid #e0e0e0;
+    padding: 0 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+}
+.subnav a {
+    display: block;
+    padding: 0.55rem 1.1rem;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+}
+.subnav a:hover { color: var(--navy); }
+.subnav a.active {
+    color: var(--navy);
+    border-bottom-color: var(--blue);
+}
+
+/* -- Front page ------------------------------------------------------------ */
+.section-link {
+    margin-left: auto;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--blue);
+    text-decoration: none;
+}
+.section-link:hover { text-decoration: underline; }
+.diff-caption { font-weight: 600; }
+
+/* -- A section that is all zeros, folded to one line ----------------------- */
+.quiet-section {
+    margin-bottom: 1.5rem;
+}
+.quiet-section > summary {
+    cursor: pointer;
+    padding: 0.7rem 1rem;
+    background: var(--white);
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+.quiet-section[open] > summary { margin-bottom: 1rem; }

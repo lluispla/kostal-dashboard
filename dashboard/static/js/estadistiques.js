@@ -128,7 +128,7 @@
                     x: { grid: { display: false } },
                     y: {
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(0) + ' \u20ac'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 0) + ' \u20ac'; } },
                         grid: { color: '#f0f0f0' },
                     },
                 },
@@ -137,7 +137,7 @@
                     tooltip: {
                         callbacks: {
                             label: function (ctx) {
-                                return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(2) + ' \u20ac';
+                                return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 2) + ' \u20ac';
                             },
                         },
                     },
@@ -215,7 +215,7 @@
                     x: { grid: { display: false } },
                     y: {
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(0) + ' \u20ac'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 0) + ' \u20ac'; } },
                         grid: { color: '#f0f0f0' },
                     },
                 },
@@ -226,7 +226,7 @@
                             label: function (ctx) {
                                 var v = ctx.parsed.y;
                                 var sign = v >= 0 ? '+' : '';
-                                return ctx.dataset.label + ': ' + sign + v.toFixed(2) + ' \u20ac';
+                                return ctx.dataset.label + ': ' + sign + fmtNum(v, 2) + ' \u20ac';
                             },
                         },
                     },
@@ -265,7 +265,7 @@
                     x: { grid: { display: false } },
                     y: {
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(0) + ' \u20ac'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 0) + ' \u20ac'; } },
                         grid: { color: '#f0f0f0' },
                     },
                 },
@@ -274,7 +274,7 @@
                     tooltip: {
                         callbacks: {
                             label: function (ctx) {
-                                return 'Balan\u00e7: ' + ctx.parsed.y.toFixed(2) + ' \u20ac';
+                                return 'Balan\u00e7: ' + fmtNum(ctx.parsed.y, 2) + ' \u20ac';
                             },
                         },
                     },
@@ -326,7 +326,7 @@
                     x: { grid: { display: false } },
                     y: {
                         position: 'right',
-                        ticks: { callback: function (v) { return v.toFixed(0) + ' \u20ac/MWh'; } },
+                        ticks: { callback: function (v) { return fmtNum(v, 0) + ' \u20ac/MWh'; } },
                         grid: { color: '#f0f0f0' },
                     },
                 },
@@ -335,7 +335,7 @@
                     tooltip: {
                         callbacks: {
                             label: function (ctx) {
-                                return 'OMIE mitja: ' + ctx.parsed.y.toFixed(2) + ' \u20ac/MWh';
+                                return 'OMIE mitja: ' + fmtNum(ctx.parsed.y, 2) + ' \u20ac/MWh';
                             },
                         },
                     },
@@ -356,7 +356,7 @@
                 '<td style="text-align:right">' + m.days + '</td>' +
                 '<td style="text-align:right">' + fmtInt(m.import_kwh) + '</td>' +
                 '<td style="text-align:right">' + fmtInt(m.export_kwh) + '</td>' +
-                '<td style="text-align:right">' + m.avg_omie_mwh.toFixed(1) + '</td>' +
+                '<td style="text-align:right">' + fmtNum(m.avg_omie_mwh, 1) + '</td>' +
                 '<td style="text-align:right">' + fmt(m.iberdrola_total) + '</td>' +
                 '<td style="text-align:right">' + fmt(m.holaluz_total) + '</td>' +
                 '<td style="text-align:right">' + fmt(m.som_periodes_total) + '</td>' +
@@ -377,7 +377,7 @@
             '<td style="text-align:right">' + data.days_data + '</td>' +
             '<td style="text-align:right">' + fmtInt(a.total_import_kwh) + '</td>' +
             '<td style="text-align:right">' + fmtInt(a.total_export_kwh) + '</td>' +
-            '<td style="text-align:right">' + a.avg_omie_mwh.toFixed(1) + '</td>' +
+            '<td style="text-align:right">' + fmtNum(a.avg_omie_mwh, 1) + '</td>' +
             '<td style="text-align:right">' + fmt(a.iberdrola_total) + '</td>' +
             '<td style="text-align:right">' + fmt(a.holaluz_total) + '</td>' +
             '<td style="text-align:right">' + fmt(a.som_periodes_total) + '</td>' +

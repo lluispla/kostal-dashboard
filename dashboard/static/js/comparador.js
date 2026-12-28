@@ -155,7 +155,7 @@
     // -----------------------------------------------------------------------
 
     function fmtEur(v) {
-        return v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' \u20ac';
+        return fmtNum(v, 2) + ' \u20ac';
     }
 
     function escHtml(s) {
@@ -250,7 +250,7 @@
         for (var i = 0; i < PERIODS.length; i++) {
             var p = PERIODS[i];
             var pct = pctByPeriod[p] || 0;
-            var kwh = (totalKwh * pct / 100).toFixed(0);
+            var kwh = fmtNum(totalKwh * pct / 100, 0);
             var div = document.createElement('div');
             div.className = 'slider-group';
             div.innerHTML =
@@ -262,7 +262,7 @@
                 + 'min="0" max="100" step="0.1" value="' + pct.toFixed(1) + '"'
                 + (isCustom ? '' : ' disabled') + '>'
                 + '<span class="slider-value">'
-                + '<span class="slider-pct" data-period="' + p + '">' + pct.toFixed(1) + '</span>%'
+                + '<span class="slider-pct" data-period="' + p + '">' + fmtNum(pct, 1) + '</span>%'
                 + ' <span class="slider-kwh">(' + kwh + ' kWh)</span>'
                 + '</span>';
             container.appendChild(div);
@@ -316,9 +316,9 @@
             if (slider) {
                 slider.value = (pctByPeriod[p] || 0).toFixed(1);
                 var kwhEl = slider.parentNode.querySelector('.slider-kwh');
-                if (kwhEl) kwhEl.textContent = '(' + (totalKwh * (pctByPeriod[p] || 0) / 100).toFixed(0) + ' kWh)';
+                if (kwhEl) kwhEl.textContent = '(' + fmtNum(totalKwh * (pctByPeriod[p] || 0) / 100, 0) + ' kWh)';
             }
-            if (pctEl) pctEl.textContent = (pctByPeriod[p] || 0).toFixed(1);
+            if (pctEl) pctEl.textContent = fmtNum(pctByPeriod[p] || 0, 1);
         }
     }
 
@@ -411,7 +411,7 @@
                 for (var p in offer.energy_eur_kwh) rates.push(offer.energy_eur_kwh[p]);
                 var allSame = rates.every(function (r) { return r === rates[0]; });
                 if (allSame && rates.length > 0) {
-                    rateInfo = (rates[0] * 1000).toFixed(2) + ' \u20ac/MWh';
+                    rateInfo = fmtNum(rates[0] * 1000, 2) + ' \u20ac/MWh';
                 } else {
                     rateInfo = 'P1-P6 variable';
                 }
@@ -419,7 +419,7 @@
                     rateInfo += ' (-' + offer.discount_energy_pct + '%)';
                 }
             } else {
-                rateInfo = 'OMIE + ' + ((offer.margin_eur_kwh || 0) * 1000).toFixed(1) + ' \u20ac/MWh';
+                rateInfo = 'OMIE + ' + fmtNum((offer.margin_eur_kwh || 0) * 1000, 1) + ' \u20ac/MWh';
             }
 
             var actionsHtml;
@@ -448,8 +448,8 @@
                 + '</div>'
                 + '<div class="offer-card-rate">' + rateInfo + '</div>'
                 + '<div class="offer-card-details">'
-                + 'Injecció: ' + ((offer.injection_eur_kwh || 0) * 1000).toFixed(0) + ' \u20ac/MWh'
-                + ' &middot; Fixes: ' + (offer.fixed_charges_eur_day || 0).toFixed(3) + ' \u20ac/dia'
+                + 'Injecció: ' + fmtNum((offer.injection_eur_kwh || 0) * 1000, 0) + ' \u20ac/MWh'
+                + ' &middot; Fixes: ' + fmtNum(offer.fixed_charges_eur_day || 0, 3) + ' \u20ac/dia'
                 + '</div>'
                 + '<div class="offer-card-actions">'
                 + actionsHtml
@@ -722,7 +722,7 @@
                         tooltip: {
                             callbacks: {
                                 label: function (ctx) {
-                                    return ctx.parsed.x.toFixed(2) + ' \u20ac';
+                                    return fmtNum(ctx.parsed.x, 2) + ' \u20ac';
                                 }
                             }
                         }
@@ -731,7 +731,7 @@
                         x: {
                             beginAtZero: true,
                             ticks: {
-                                callback: function (v) { return v.toFixed(0) + ' \u20ac'; }
+                                callback: function (v) { return fmtNum(v, 0) + ' \u20ac'; }
                             }
                         }
                     }
@@ -789,7 +789,7 @@
             b += '<tr' + trCls + '><td>' + row.label + '</td>';
             for (var ci = 0; ci < results.length; ci++) {
                 var val = results[ci].bill[row.key];
-                var display = row.negate ? '\u2212' + val.toFixed(2) : val.toFixed(2);
+                var display = row.negate ? '\u2212' + fmtNum(val, 2) : fmtNum(val, 2);
                 var colCls = results[ci].offer.id === winnerId ? ' class="winner-col"' : '';
                 b += '<td' + colCls + '>' + display + ' \u20ac</td>';
             }
@@ -801,7 +801,7 @@
         for (var ci = 0; ci < results.length; ci++) {
             var annual = results[ci].bill.net * 12;
             var colCls = results[ci].offer.id === winnerId ? ' class="winner-col"' : '';
-            b += '<td' + colCls + '>' + annual.toFixed(2) + ' \u20ac</td>';
+            b += '<td' + colCls + '>' + fmtNum(annual, 2) + ' \u20ac</td>';
         }
         b += '</tr>';
 
@@ -815,8 +815,8 @@
                 var valCls = saving > 0.01 ? 'val-green' : (saving < -0.01 ? 'val-red' : '');
                 var sign = saving >= 0 ? '+' : '';
                 b += '<td' + colCls + '><span class="' + valCls + '">'
-                    + sign + saving.toFixed(2) + ' \u20ac/mes'
-                    + '<br>' + sign + annualSaving.toFixed(2) + ' \u20ac/any'
+                    + sign + fmtNum(saving, 2) + ' \u20ac/mes'
+                    + '<br>' + sign + fmtNum(annualSaving, 2) + ' \u20ac/any'
                     + '</span></td>';
             }
             b += '</tr>';
@@ -833,11 +833,11 @@
         if (data.low_data) {
             noteHtml = '<strong>Dades limitades:</strong> '
                 + 'Només ' + a.hours_data + ' hores de dades reals disponibles ('
-                + a.total_kwh.toFixed(0) + ' kWh importats, '
-                + a.export_kwh.toFixed(0) + ' kWh exportats). '
+                + fmtNum(a.total_kwh, 0) + ' kWh importats, '
+                + fmtNum(a.export_kwh, 0) + ' kWh exportats). '
                 + 'Els valors de consum mensual s\'han d\'ajustar manualment per obtenir resultats fiables.';
         } else {
-            noteHtml = 'Basat en <strong>' + a.days.toFixed(0) + ' dies</strong> de dades reals '
+            noteHtml = 'Basat en <strong>' + fmtNum(a.days, 0) + ' dies</strong> de dades reals '
                 + '(' + a.total_kwh.toLocaleString('ca') + ' kWh importats, '
                 + a.export_kwh.toLocaleString('ca') + ' kWh exportats). '
                 + 'Preus OMIE mitjans per període dels últims ' + a.months_analysed + ' mesos.';

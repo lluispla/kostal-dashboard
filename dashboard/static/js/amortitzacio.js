@@ -62,34 +62,34 @@
 
         // vs Iberdrola
         document.getElementById('amort-savings-iber').innerHTML = fmt(data.total_savings_iber) + ' <span class="unit">\u20ac</span>';
-        document.getElementById('amort-pct-iber').innerHTML = data.payback_pct_iber.toFixed(1) + ' <span class="unit">%</span>';
+        document.getElementById('amort-pct-iber').innerHTML = fmtNum(data.payback_pct_iber, 1) + ' <span class="unit">%</span>';
         document.getElementById('amort-monthly-iber').innerHTML = fmt(data.avg_monthly_savings_iber) + ' <span class="unit">\u20ac/mes</span>';
         document.getElementById('amort-payback-iber').textContent = data.projected_payback_date_iber;
 
         var pctIber = Math.min(data.payback_pct_iber, 100);
         document.getElementById('amort-bar-iber').style.width = pctIber + '%';
-        document.getElementById('amort-bar-text-iber').textContent = pctIber.toFixed(1) + '%';
+        document.getElementById('amort-bar-text-iber').textContent = fmtNum(pctIber, 1) + '%';
 
         // vs Indexed
         document.getElementById('amort-savings-idx').innerHTML = fmt(data.total_savings) + ' <span class="unit">\u20ac</span>';
-        document.getElementById('amort-pct-idx').innerHTML = data.payback_pct.toFixed(1) + ' <span class="unit">%</span>';
+        document.getElementById('amort-pct-idx').innerHTML = fmtNum(data.payback_pct, 1) + ' <span class="unit">%</span>';
         document.getElementById('amort-monthly-idx').innerHTML = fmt(data.avg_monthly_savings) + ' <span class="unit">\u20ac/mes</span>';
         document.getElementById('amort-payback-idx').textContent = data.projected_payback_date;
 
         var pctIdx = Math.min(data.payback_pct, 100);
         document.getElementById('amort-bar-idx').style.width = pctIdx + '%';
-        document.getElementById('amort-bar-text-idx').textContent = pctIdx.toFixed(1) + '%';
+        document.getElementById('amort-bar-text-idx').textContent = fmtNum(pctIdx, 1) + '%';
 
         // vs Real invoices
         document.getElementById('amort-savings-real').innerHTML = fmt(data.total_savings_real) + ' <span class="unit">\u20ac</span>';
-        document.getElementById('amort-pct-real').innerHTML = data.payback_pct_real.toFixed(1) + ' <span class="unit">%</span>';
+        document.getElementById('amort-pct-real').innerHTML = fmtNum(data.payback_pct_real, 1) + ' <span class="unit">%</span>';
         document.getElementById('amort-monthly-real').innerHTML = fmt(data.avg_monthly_savings_real) + ' <span class="unit">\u20ac/mes</span>';
         document.getElementById('amort-payback-real').textContent = data.projected_payback_date_real;
         document.getElementById('amort-iber-avg').textContent = (data.iber_real_monthly || 2067).toLocaleString('ca');
 
         var pctReal = Math.min(data.payback_pct_real, 100);
         document.getElementById('amort-bar-real').style.width = pctReal + '%';
-        document.getElementById('amort-bar-text-real').textContent = pctReal.toFixed(1) + '%';
+        document.getElementById('amort-bar-text-real').textContent = fmtNum(pctReal, 1) + '%';
     }
 
     function renderChart(data) {
@@ -196,7 +196,7 @@
                     tooltip: {
                         callbacks: {
                             label: function (ctx) {
-                                return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(2) + ' \u20ac';
+                                return ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y, 2) + ' \u20ac';
                             }
                         }
                     }
@@ -209,13 +209,13 @@
                     y: {
                         position: 'left',
                         title: { display: true, text: 'Estalvi mensual (\u20ac)' },
-                        ticks: { color: '#6c757d', callback: function (v) { return v.toFixed(0) + ' \u20ac'; } },
+                        ticks: { color: '#6c757d', callback: function (v) { return fmtNum(v, 0) + ' \u20ac'; } },
                         grid: { color: '#f0f0f0' },
                     },
                     y1: {
                         position: 'right',
                         title: { display: true, text: 'Acumulat (\u20ac)' },
-                        ticks: { color: '#6c757d', callback: function (v) { return v.toFixed(0) + ' \u20ac'; } },
+                        ticks: { color: '#6c757d', callback: function (v) { return fmtNum(v, 0) + ' \u20ac'; } },
                         grid: { display: false },
                     },
                 },
@@ -234,11 +234,11 @@
             html += '<td>' + r.month + '</td>';
             html += '<td class="num">' + r.days_data + ' / ' + r.days_in_month + '</td>';
             html += '<td class="num">' + r.gen_kwh.toLocaleString('ca') + '</td>';
-            html += '<td class="num">' + (r.actual_bill || 0).toFixed(0) + '</td>';
-            html += '<td class="num val-red">' + (r.savings_real || 0).toFixed(0) + '</td>';
-            html += '<td class="num val-red"><strong>' + (r.cumulative_real || 0).toFixed(0) + '</strong></td>';
-            html += '<td class="num val-green">' + r.savings_iber.toFixed(0) + '</td>';
-            html += '<td class="num val-blue">' + r.savings_idx.toFixed(0) + '</td>';
+            html += '<td class="num">' + fmtNum(r.actual_bill || 0, 0) + '</td>';
+            html += '<td class="num val-red">' + fmtNum(r.savings_real || 0, 0) + '</td>';
+            html += '<td class="num val-red"><strong>' + fmtNum(r.cumulative_real || 0, 0) + '</strong></td>';
+            html += '<td class="num val-green">' + fmtNum(r.savings_iber, 0) + '</td>';
+            html += '<td class="num val-blue">' + fmtNum(r.savings_idx, 0) + '</td>';
             html += '</tr>';
         }
         tbody.innerHTML = html;
@@ -265,7 +265,7 @@
         var monthlyIber = data.avg_monthly_savings_iber || 0;
         paras.push(
             'Comparat amb Iberdrola Fix, l\'estalvi acumulat \u00e9s de <strong>' +
-            fmt(data.total_savings_iber) + ' \u20ac</strong> (' + pctIber.toFixed(1) + '% de la inversi\u00f3). ' +
+            fmt(data.total_savings_iber) + ' \u20ac</strong> (' + fmtNum(pctIber, 1) + '% de la inversi\u00f3). ' +
             'A un ritme de <strong>' + fmt(monthlyIber) + ' \u20ac/mes</strong>, la data de payback estimada \u00e9s ' +
             '<strong>' + data.projected_payback_date_iber + '</strong>.'
         );
@@ -275,7 +275,7 @@
         var monthlyIdx = data.avg_monthly_savings || 0;
         paras.push(
             'Amb la tarifa indexada actual (Som Energia), l\'estalvi solar acumulat \u00e9s de <strong>' +
-            fmt(data.total_savings) + ' \u20ac</strong> (' + pctIdx.toFixed(1) + '%). ' +
+            fmt(data.total_savings) + ' \u20ac</strong> (' + fmtNum(pctIdx, 1) + '%). ' +
             'Payback nom\u00e9s solar: <strong>' + data.projected_payback_date + '</strong>.'
         );
 
@@ -286,7 +286,7 @@
             '<strong>Perspectiva real:</strong> comparant amb les factures reals d\'Iberdrola (' +
             (data.iber_real_monthly || 2067).toLocaleString('ca') + ' \u20ac/mes sense solar), ' +
             'l\'estalvi combinat (solar + canvi tarifa) \u00e9s de <strong>' +
-            fmt(data.total_savings_real) + ' \u20ac</strong> (' + pctReal.toFixed(1) + '%). ' +
+            fmt(data.total_savings_real) + ' \u20ac</strong> (' + fmtNum(pctReal, 1) + '%). ' +
             'A un ritme de <strong>' + fmt(monthlyReal) + ' \u20ac/mes</strong>, payback estimat: <strong>' +
             data.projected_payback_date_real + '</strong>.'
         );

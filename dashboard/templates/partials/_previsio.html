@@ -10,15 +10,15 @@
         <div class="kpi-card">
             <div class="label">Iberdrola mensual</div>
             <div class="description">
-                E {{ "%.0f"|format(d.previsio.mensual.iberdrola.energia) }} +
-                P {{ "%.0f"|format(d.previsio.mensual.iberdrola.potencia) }} +
-                IEE {{ "%.0f"|format(d.previsio.mensual.iberdrola.imp_electric) }} +
-                F {{ "%.0f"|format(d.previsio.mensual.iberdrola.fixes) }} +
-                IVA {{ "%.0f"|format(d.previsio.mensual.iberdrola.iva) }}
-                &minus; C {{ "%.0f"|format(d.previsio.mensual.iberdrola.compensacio) }}
+                E {{ d.previsio.mensual.iberdrola.energia|num(0) }} +
+                P {{ d.previsio.mensual.iberdrola.potencia|num(0) }} +
+                IEE {{ d.previsio.mensual.iberdrola.imp_electric|num(0) }} +
+                F {{ d.previsio.mensual.iberdrola.fixes|num(0) }} +
+                IVA {{ d.previsio.mensual.iberdrola.iva|num(0) }}
+                &minus; C {{ d.previsio.mensual.iberdrola.compensacio|num(0) }}
             </div>
             <div class="value val-navy">
-                <span data-field="previsio.mensual.iberdrola.net" data-fmt="2">{{ "%.2f"|format(d.previsio.mensual.iberdrola.net) }}</span>
+                <span data-field="previsio.mensual.iberdrola.net" data-fmt="2">{{ d.previsio.mensual.iberdrola.net|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -26,15 +26,15 @@
         <div class="kpi-card">
             <div class="label">Holaluz mensual</div>
             <div class="description">
-                E {{ "%.0f"|format(d.previsio.mensual.holaluz.energia) }} +
-                P {{ "%.0f"|format(d.previsio.mensual.holaluz.potencia) }} +
-                IEE {{ "%.0f"|format(d.previsio.mensual.holaluz.imp_electric) }} +
-                F {{ "%.0f"|format(d.previsio.mensual.holaluz.fixes) }} +
-                IVA {{ "%.0f"|format(d.previsio.mensual.holaluz.iva) }}
-                &minus; C {{ "%.0f"|format(d.previsio.mensual.holaluz.compensacio) }}
+                E {{ d.previsio.mensual.holaluz.energia|num(0) }} +
+                P {{ d.previsio.mensual.holaluz.potencia|num(0) }} +
+                IEE {{ d.previsio.mensual.holaluz.imp_electric|num(0) }} +
+                F {{ d.previsio.mensual.holaluz.fixes|num(0) }} +
+                IVA {{ d.previsio.mensual.holaluz.iva|num(0) }}
+                &minus; C {{ d.previsio.mensual.holaluz.compensacio|num(0) }}
             </div>
             <div class="value val-pink">
-                <span data-field="previsio.mensual.holaluz.net" data-fmt="2">{{ "%.2f"|format(d.previsio.mensual.holaluz.net) }}</span>
+                <span data-field="previsio.mensual.holaluz.net" data-fmt="2">{{ d.previsio.mensual.holaluz.net|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -42,15 +42,15 @@
         <div class="kpi-card">
             <div class="label">Som Per&iacute;odes mensual</div>
             <div class="description">
-                E {{ "%.0f"|format(d.previsio.mensual.som_periodes.energia) }} +
-                P {{ "%.0f"|format(d.previsio.mensual.som_periodes.potencia) }} +
-                IEE {{ "%.0f"|format(d.previsio.mensual.som_periodes.imp_electric) }} +
-                F {{ "%.0f"|format(d.previsio.mensual.som_periodes.fixes) }} +
-                IVA {{ "%.0f"|format(d.previsio.mensual.som_periodes.iva) }}
-                &minus; C {{ "%.0f"|format(d.previsio.mensual.som_periodes.compensacio) }}
+                E {{ d.previsio.mensual.som_periodes.energia|num(0) }} +
+                P {{ d.previsio.mensual.som_periodes.potencia|num(0) }} +
+                IEE {{ d.previsio.mensual.som_periodes.imp_electric|num(0) }} +
+                F {{ d.previsio.mensual.som_periodes.fixes|num(0) }} +
+                IVA {{ d.previsio.mensual.som_periodes.iva|num(0) }}
+                &minus; C {{ d.previsio.mensual.som_periodes.compensacio|num(0) }}
             </div>
             <div class="value val-orange">
-                <span data-field="previsio.mensual.som_periodes.net" data-fmt="2">{{ "%.2f"|format(d.previsio.mensual.som_periodes.net) }}</span>
+                <span data-field="previsio.mensual.som_periodes.net" data-fmt="2">{{ d.previsio.mensual.som_periodes.net|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -58,15 +58,15 @@
         <div class="kpi-card">
             <div class="label">Som Indexada mensual</div>
             <div class="description">
-                E {{ "%.0f"|format(d.previsio.mensual.som_indexada.energia) }} +
-                P {{ "%.0f"|format(d.previsio.mensual.som_indexada.potencia) }} +
-                IEE {{ "%.0f"|format(d.previsio.mensual.som_indexada.imp_electric) }} +
-                F {{ "%.0f"|format(d.previsio.mensual.som_indexada.fixes) }} +
-                IVA {{ "%.0f"|format(d.previsio.mensual.som_indexada.iva) }}
-                &minus; C {{ "%.0f"|format(d.previsio.mensual.som_indexada.compensacio) }}
+                E {{ d.previsio.mensual.som_indexada.energia|num(0) }} +
+                P {{ d.previsio.mensual.som_indexada.potencia|num(0) }} +
+                IEE {{ d.previsio.mensual.som_indexada.imp_electric|num(0) }} +
+                F {{ d.previsio.mensual.som_indexada.fixes|num(0) }} +
+                IVA {{ d.previsio.mensual.som_indexada.iva|num(0) }}
+                &minus; C {{ d.previsio.mensual.som_indexada.compensacio|num(0) }}
             </div>
             <div class="value val-blue">
-                <span data-field="previsio.mensual.som_indexada.net" data-fmt="2">{{ "%.2f"|format(d.previsio.mensual.som_indexada.net) }}</span>
+                <span data-field="previsio.mensual.som_indexada.net" data-fmt="2">{{ d.previsio.mensual.som_indexada.net|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -75,7 +75,7 @@
             <div class="label">Estalvi mensual</div>
             <div class="description">vs Iberdrola ({{ d.previsio.millor_mensual | replace("_", " ") | title }})</div>
             <div class="value {% if d.previsio.estalvi_mensual >= 0 %}val-green{% else %}val-red{% endif %}" data-diff-color>
-                <span data-field="previsio.estalvi_mensual" data-fmt="2">{{ "%.2f"|format(d.previsio.estalvi_mensual) }}</span>
+                <span data-field="previsio.estalvi_mensual" data-fmt="2">{{ d.previsio.estalvi_mensual|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -87,7 +87,7 @@
             <div class="label">Iberdrola anual</div>
             <div class="description">{% if d.previsio.projection_method == 'seasonal' %}Model estacional{% else %}Extrapolaci&oacute; lineal{% endif %}</div>
             <div class="value val-navy">
-                <span data-field="previsio.anual.iberdrola" data-fmt="2">{{ "%.2f"|format(d.previsio.anual.iberdrola) }}</span>
+                <span data-field="previsio.anual.iberdrola" data-fmt="2">{{ d.previsio.anual.iberdrola|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -96,7 +96,7 @@
             <div class="label">Holaluz anual</div>
             <div class="description">{% if d.previsio.projection_method == 'seasonal' %}Model estacional{% else %}Extrapolaci&oacute; lineal{% endif %}</div>
             <div class="value val-pink">
-                <span data-field="previsio.anual.holaluz" data-fmt="2">{{ "%.2f"|format(d.previsio.anual.holaluz) }}</span>
+                <span data-field="previsio.anual.holaluz" data-fmt="2">{{ d.previsio.anual.holaluz|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -105,7 +105,7 @@
             <div class="label">Som Per&iacute;odes anual</div>
             <div class="description">{% if d.previsio.projection_method == 'seasonal' %}Model estacional{% else %}Extrapolaci&oacute; lineal{% endif %}</div>
             <div class="value val-orange">
-                <span data-field="previsio.anual.som_periodes" data-fmt="2">{{ "%.2f"|format(d.previsio.anual.som_periodes) }}</span>
+                <span data-field="previsio.anual.som_periodes" data-fmt="2">{{ d.previsio.anual.som_periodes|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -114,7 +114,7 @@
             <div class="label">Som Indexada anual</div>
             <div class="description">{% if d.previsio.projection_method == 'seasonal' %}Model estacional{% else %}Extrapolaci&oacute; lineal{% endif %}</div>
             <div class="value val-blue">
-                <span data-field="previsio.anual.som_indexada" data-fmt="2">{{ "%.2f"|format(d.previsio.anual.som_indexada) }}</span>
+                <span data-field="previsio.anual.som_indexada" data-fmt="2">{{ d.previsio.anual.som_indexada|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -123,7 +123,7 @@
             <div class="label">Estalvi anual</div>
             <div class="description">vs Iberdrola ({{ d.previsio.millor_anual | replace("_", " ") | title }})</div>
             <div class="value {% if d.previsio.estalvi_anual >= 0 %}val-green{% else %}val-red{% endif %}" data-diff-color>
-                <span data-field="previsio.estalvi_anual" data-fmt="2">{{ "%.2f"|format(d.previsio.estalvi_anual) }}</span>
+                <span data-field="previsio.estalvi_anual" data-fmt="2">{{ d.previsio.estalvi_anual|num(2) }}</span>
                 <span class="unit">&euro;</span>
             </div>
         </div>
@@ -131,11 +131,11 @@
 
     <p style="font-size: 0.7rem; color: var(--muted); margin: 0;">
         {% if d.previsio.projection_method == 'seasonal' %}
-        Mensual: dades reals ({{ "%.1f"|format(d.previsio.days_elapsed) }}d) + model estacional per als dies restants.
+        Mensual: dades reals ({{ d.previsio.days_elapsed|num(1) }}d) + model estacional per als dies restants.
         Anual: projecci&oacute; de 12 mesos amb factors solars estacionals (PVGIS 41&deg;N), calibrats amb {{ d.previsio.hist_days }} dies hist&ograve;rics.
         F&oacute;rmula factura: compensaci&oacute; limitada al cost energ&egrave;tic, impostos despr&eacute;s.
         {% else %}
-        Projecci&oacute; basada en <span data-field="previsio.days_elapsed" data-fmt="1">{{ "%.1f"|format(d.previsio.days_elapsed) }}</span> dies de dades. Extrapolaci&oacute; lineal (dades insuficients per al model estacional).
+        Projecci&oacute; basada en <span data-field="previsio.days_elapsed" data-fmt="1">{{ d.previsio.days_elapsed|num(1) }}</span> dies de dades. Extrapolaci&oacute; lineal (dades insuficients per al model estacional).
         {% endif %}
     </p>
 </div>

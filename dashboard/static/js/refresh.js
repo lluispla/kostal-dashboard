@@ -26,14 +26,13 @@ function updateFields(data) {
 }
 
 function formatValue(val, fmt) {
-    var n = Number(val);
     switch (fmt) {
-        case '0':   return Math.round(n).toLocaleString('ca');
-        case '1':   return n.toFixed(1);
-        case '2':   return n.toFixed(2);
-        case '4':   return n.toFixed(4);
-        case '5':   return n.toFixed(5);
-        case '+2':  return (n >= 0 ? '+' : '') + n.toFixed(2);
+        case '0':   return fmtNum(val, 0);
+        case '1':   return fmtNum(val, 1);
+        case '2':   return fmtNum(val, 2);
+        case '4':   return fmtNum(val, 4);
+        case '5':   return fmtNum(val, 5);
+        case '+2':  return fmtNum(val, 2, true);
         default:    return val;
     }
 }
@@ -51,6 +50,13 @@ function updateDiffColors(data) {
         if (val == null) return;
         el.classList.remove('val-green', 'val-red');
         el.classList.add(Number(val) >= 0 ? 'val-green' : 'val-red');
+        // The sign alone makes the reader work out who wins; say it.
+        const card = el.closest('.kpi-card');
+        const cap = card && card.querySelector('[data-diff-caption]');
+        if (cap) {
+            cap.textContent = Math.abs(Number(val)) < 0.005 ? cap.dataset.zero
+                : (Number(val) > 0 ? cap.dataset.pos : cap.dataset.neg);
+        }
     });
 }
 
@@ -116,7 +122,7 @@ function refreshDashboard() {
             var negBadge = document.getElementById('neg-price-badge');
             if (negBadge && data.negatius) {
                 if (data.negatius.is_negative_now) {
-                    negBadge.textContent = 'PREU NEGATIU ARA: ' + data.negatius.current_price_mwh.toFixed(2) + ' \u20ac/MWh';
+                    negBadge.textContent = 'PREU NEGATIU ARA: ' + fmtNum(data.negatius.current_price_mwh, 2) + ' \u20ac/MWh';
                     negBadge.className = 'status-badge status-error neg-alert-badge';
                     negBadge.style.display = 'inline-block';
                 } else {
