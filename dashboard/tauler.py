@@ -33,7 +33,9 @@ from data import (
     _q,
     _resolve_cf_other,
     _strings_summary,
-    get_all_dashboard_data,
+    get_energia,
+    get_inversors,
+    get_solar_forecast,
 )
 from scheduler import _hourly_solar_kw, _query_omie_hourly
 
@@ -224,10 +226,12 @@ def get_tauler_data():
     age = _last_reading_age_min(now) if db_ok else None
     stale = age is None or age > TAULER_STALE_AFTER_MIN
 
-    d = get_all_dashboard_data()
-    energia = d.get("energia") or {}
-    forecast = d.get("forecast") or {}
-    inversors = d.get("inversors") or {}
+    # Només les tres seccions que la pantalla ensenya. get_all_dashboard_data()
+    # les porta totes (bateria, maxímetre, factura…) i a Addwerk27 triga uns
+    # 20 s; la pantalla el demana cada minut.
+    energia = get_energia() or {}
+    forecast = get_solar_forecast() or {}
+    inversors = get_inversors() or {}
 
     rates = hourly_indexed_rates(day0, day2)
     generation = _hourly_generation_kw(day0, now)
