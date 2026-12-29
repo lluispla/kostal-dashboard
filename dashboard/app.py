@@ -11,6 +11,7 @@ from data import get_reference_fixed, get_all_dashboard_data, get_historic_data,
 from invoice import parse_invoice_pdf, build_analysis, list_invoices, get_invoice_trends
 from comparador import get_comparador_data, add_offer, update_offer, delete_offer
 from simulator import get_estadistiques_data
+from tauler import get_tauler_data
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
@@ -568,6 +569,23 @@ def pla_hivern():
 @app.route("/api/pla-hivern")
 def api_pla_hivern():
     return jsonify(get_pla_hivern_data())
+
+
+# ---------------------------------------------------------------------------
+# Pantalla de la paret del taller. No surt al menú: s'obre en un quiosc.
+# ---------------------------------------------------------------------------
+
+@app.route("/tauler")
+def tauler():
+    # Només l'esquelet: les dades les demana la pàgina a /api/tauler. Així el
+    # quiosc sempre carrega una pàgina que es pot recuperar sola, encara que
+    # l'InfluxDB no respongui en el moment d'engegar.
+    return render_template("tauler.html")
+
+
+@app.route("/api/tauler")
+def api_tauler():
+    return jsonify(get_tauler_data())
 
 
 # ---------------------------------------------------------------------------
