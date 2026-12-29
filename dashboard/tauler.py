@@ -286,7 +286,10 @@ def _inverters(inversors, sun_expected):
             if error or strings["has_problems"]:
                 level = "warn"
             else:
-                level = "ok" if inv.get("state_class") == "status-ok" else "off"
+                # El CI 50 es queda en «Producció» fins que s'adorm, encara que ja
+                # no doni res: el punt verd és per a qui produeix de debò.
+                producing = (inv.get("power_w") or 0.0) >= 50
+                level = "ok" if inv.get("state_class") == "status-ok" and producing else "off"
         out.append({
             "name": _INVERTER_LABEL.get(tag, tag),
             "text": text,
