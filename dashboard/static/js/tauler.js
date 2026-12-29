@@ -53,7 +53,9 @@
 
     if (t.dear_from != null) {
       svg.append(svgEl('rect', { x: x(t.dear_from), y: T - 34, width: R - x(t.dear_from), height: B - T + 34, fill: css('--dear'), opacity: 0.10 }));
-      svg.append(svgEl('text', { x: x(t.dear_from) + 12, y: T - 10, 'font-size': 22, style: 'fill:' + css('--dear') + ';font-weight:600' }, 'Car i sense sol'));
+      // El rètol va a l'extrem de la franja on no hi ha la marca «ARA».
+      var nowInLeftHalf = data.now_hour < (t.dear_from + hours[hours.length - 1] + 1) / 2;
+      svg.append(svgEl('text', { x: nowInLeftHalf ? R - 12 : x(t.dear_from) + 12, y: T - 10, 'text-anchor': nowInLeftHalf ? 'end' : 'start', 'font-size': 22, style: 'fill:' + css('--dear') + ';font-weight:600' }, 'Car i sense sol'));
     }
 
     hours.forEach(function (h, i) {
