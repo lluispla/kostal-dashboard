@@ -57,6 +57,16 @@ CI_STATUS_CLASS = {
     15: "status-off",
 }
 
+# Pantalla de la paret (/tauler). Llindars del preu horari indexat, en €/kWh
+# sense IEE ni IVA: per sota del primer la barra és verda, del segon en amunt
+# és vermella.
+TAULER_PRICE_CHEAP_BELOW = float(os.environ.get("TAULER_PRICE_CHEAP_BELOW", "0.23"))
+TAULER_PRICE_DEAR_FROM = float(os.environ.get("TAULER_PRICE_DEAR_FROM", "0.31"))
+# Producció prevista (kW) a partir de la qual una hora de demà compta com a «sol fort».
+TAULER_STRONG_SUN_KW = float(os.environ.get("TAULER_STRONG_SUN_KW", "10"))
+# Minuts sense lectura del comptador a partir dels quals la pantalla avisa.
+TAULER_STALE_AFTER_MIN = float(os.environ.get("TAULER_STALE_AFTER_MIN", "5"))
+
 # Backup InfluxDB (Pi)
 BACKUP_INFLUXDB_URL = os.environ.get("BACKUP_INFLUXDB_URL", "")
 

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energia · Addwerk</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/barlow/barlow.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tauler.css') }}">
+</head>
+<body>
+{# Pantalla de la paret del taller. Tot el contingut el pinta static/js/tauler.js
+   a partir de /api/tauler; aquí només hi ha l'esquelet. #}
+<div id="fit">
+<div id="stage">
+
+  <div class="top">
+    <div class="brand">Energia <span>· Addwerk</span></div>
+    <div class="alert" id="alert"></div>
+    <div class="when"><span class="date" id="date"></span><span class="clock" id="clock"></span></div>
+  </div>
+
+  <div class="body">
+    <div class="col main">
+      <section class="panel chart">
+        <header>
+          <div class="label">Avui, hora a hora</div>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--cheap)"></i>barat</span>
+            <span><i class="sw" style="background:var(--mid)"></i>mitjà</span>
+            <span><i class="sw" style="background:var(--dear)"></i>car (€/kWh)</span>
+            <span><i class="sw line"></i>sol (kW)</span>
+          </div>
+        </header>
+        <svg id="day" role="img" aria-label="Preu de l'electricitat i producció solar d'avui, hora a hora"></svg>
+      </section>
+
+      <section class="panel shop">
+        <div class="block fig">
+          <div class="label">Sol d'avui</div>
+          <div class="v sun" id="sun-kwh"></div>
+          <div class="k">produïts fins ara</div>
+        </div>
+        <div class="block fig">
+          <div class="label">Del sol</div>
+          <div class="v" id="sun-share"></div>
+          <div class="k">del que hem gastat avui</div>
+        </div>
+        <div class="block fig">
+          <div class="label">Previsió d'avui</div>
+          <div class="v" id="sun-fcst"></div>
+          <div class="k">de sol en tot el dia</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col side">
+      <section class="panel now">
+        <div class="label">Ara mateix</div>
+        <div class="kpis">
+          <div class="kpi sun"><div class="v" id="now-sun"></div><div class="k">fa el sol</div></div>
+          <div class="kpi"><div class="v" id="now-use"></div><div class="k">gastem</div></div>
+          <div class="kpi" id="now-grid-box"><div class="v" id="now-grid"></div><div class="k" id="now-grid-k"></div></div>
+        </div>
+      </section>
+
+      <section class="panel tomorrow">
+        <header><div class="label" id="tom-label"></div><b id="tom-kwh"></b></header>
+        <div class="big" id="tom-big"></div>
+        <svg id="tom" role="img" aria-label="Previsió de sol de demà per hores"></svg>
+        <div class="note" id="tom-note"></div>
+      </section>
+
+      <section class="panel inv">
+        <div class="label">Inversors</div>
+        <div id="inv"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div>Planta solar en directe</div>
+    <div class="src">Preu del kWh sense impostos · <span id="updated"></span></div>
+  </div>
+
+</div>
+</div>
+<script>window.TAULER = {{ d|tojson }};</script>
+<script src="{{ url_for('static', filename='js/tauler.js') }}"></script>
+</body>
+</html>

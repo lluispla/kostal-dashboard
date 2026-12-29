@@ -1,0 +1,113 @@
+/* Pantalla de la paret del taller (/tauler). Una sola pàgina de 1920×1080,
+   pensada per llegir-se de lluny: blau marí del tauler solar, xifres grans. */
+/* Layout: escenari fix de 1920×1080 que s'escala a la finestra. Columna ampla
+   (missatge + gràfic del dia) i columna estreta (ara, demà, inversors). */
+:root {
+  color-scheme: dark;
+  --bg:        #00152e;   /* blau marí del tauler solar, enfosquit per a la paret */
+  --panel:     #002b5b;   /* --navy del tauler solar */
+  --line:      #1d4a82;
+  --ink:       #ffffff;
+  --muted:     #a9bbd3;
+  --blue:      #3d8bfd;
+  --stripe-b:  #0c4da2;
+  --stripe-r:  #e63946;
+  --cheap:     #3ecf6a;
+  --mid:       #f0ad4e;
+  --dear:      #ff5a67;
+  --sun:       #ffd84d;
+  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body:    "Barlow", "Segoe UI", system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); overflow: hidden; }
+#fit { width: 100%; height: 100%; display: flex; align-items: flex-start; justify-content: center; }
+#stage {
+  width: 1920px; height: 1080px; flex: none; transform-origin: top center;
+  background: var(--bg); display: grid; grid-template-rows: 104px 1fr 76px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Capçalera */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 0 48px; position: relative; }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
+  background: linear-gradient(to bottom, var(--stripe-b) 0 37%, transparent 37% 63%, var(--stripe-r) 63% 100%); }
+.brand { font-family: var(--display); font-weight: 700; font-size: 44px; letter-spacing: .06em; text-transform: uppercase; }
+.brand span { color: var(--muted); font-weight: 500; }
+.when { display: flex; align-items: baseline; gap: 28px; }
+.when .date { font-size: 30px; color: var(--muted); }
+.when .clock { font-family: var(--display); font-weight: 700; font-size: 68px; line-height: 1; }
+
+/* Cos */
+.body { display: grid; grid-template-columns: 1fr 596px; gap: 28px; padding: 28px 48px 20px; min-height: 0; }
+.col { display: grid; gap: 24px; min-height: 0; }
+.col.main { grid-template-rows: 1fr auto; }
+.col.side { grid-template-rows: auto 1fr auto; }
+.panel { background: var(--panel); border-radius: 14px; padding: 24px 30px; min-height: 0; }
+.side .panel { padding: 20px 28px; }
+.label { font-family: var(--display); font-weight: 600; font-size: 28px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* Franja de sota el gràfic: tres xifres del dia */
+.shop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 24px 0; }
+.block { padding: 0 30px; display: grid; gap: 10px; align-content: start; }
+.block + .block { border-left: 2px solid var(--line); }
+.fig .v { font-family: var(--display); font-weight: 700; font-size: 112px; line-height: .95; }
+.fig .v small { font-size: 44px; font-weight: 500; color: var(--muted); margin-left: 10px; }
+.fig .v.sun { color: var(--sun); }
+.fig .k { font-size: 25px; color: var(--muted); line-height: 1.2; }
+
+/* Gràfic */
+.chart { display: grid; grid-template-rows: auto 1fr; gap: 6px; }
+.chart header { display: flex; justify-content: space-between; align-items: baseline; }
+.legend { display: flex; gap: 30px; font-size: 24px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 10px; }
+.sw { width: 22px; height: 22px; border-radius: 4px; display: inline-block; }
+.sw.line { height: 5px; border-radius: 3px; background: var(--sun); }
+svg { width: 100%; height: 100%; min-height: 0; display: block; }
+#tom { height: 112px; }
+svg text { font-family: var(--body); fill: var(--muted); }
+svg .num { font-family: var(--display); font-weight: 700; fill: var(--ink); }
+svg .in { fill: var(--bg); }
+
+/* Columna dreta */
+.now { display: grid; gap: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.kpi { display: grid; gap: 2px; }
+.kpi .v { font-family: var(--display); font-weight: 700; font-size: 72px; line-height: 1; }
+.kpi .v small { font-size: 34px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.kpi .k { font-size: 24px; color: var(--muted); }
+.kpi.sun .v { color: var(--sun); }
+.kpi.out .v { color: var(--cheap); }
+.share { font-size: 24px; color: var(--muted); border-top: 2px solid var(--line); padding-top: 12px; }
+.share strong { color: var(--ink); font-weight: 600; }
+
+.tomorrow { display: grid; grid-template-rows: auto auto auto auto; gap: 8px; align-content: space-between; }
+.tomorrow header { display: flex; justify-content: space-between; align-items: baseline; }
+.tomorrow header b { font-family: var(--display); font-weight: 700; font-size: 34px; color: var(--sun); }
+.tomorrow .big { font-family: var(--display); font-weight: 700; font-size: 56px; line-height: 1; white-space: nowrap; }
+.tomorrow .note { font-size: 24px; line-height: 1.25; color: var(--muted); }
+.tomorrow .note strong { color: var(--dear); font-weight: 600; }
+
+.inv { display: grid; gap: 8px; }
+.row { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 16px; font-size: 26px; line-height: 1.2; }
+.row .dot { width: 22px; height: 22px; border-radius: 50%; background: var(--cheap); }
+.row.warn .dot { background: transparent; border: 5px solid var(--mid); }
+.row .name { font-weight: 600; }
+.row .name small { display: block; font-weight: 400; font-size: 21px; color: var(--muted); }
+.row.warn .name small { color: var(--mid); }
+.row .val { font-family: var(--display); font-weight: 600; font-size: 40px; }
+.row.warn .val { color: var(--muted); }
+.row.off .dot { background: transparent; border: 5px solid var(--muted); }
+.row.off .val { color: var(--muted); }
+
+/* Peu */
+.foot { display: flex; align-items: center; justify-content: space-between; padding: 0 48px; border-top: 2px solid var(--line); font-size: 26px; color: var(--muted); }
+.foot strong { color: var(--ink); font-weight: 600; }
+.foot .cheap { color: var(--cheap); } .foot .dear { color: var(--dear); }
+.foot .src { font-size: 20px; }
+
+/* Avís quan les dades són velles o el servidor no respon */
+.alert { display: none; font-size: 28px; font-weight: 600; color: var(--bg); background: var(--mid); border-radius: 8px; padding: 4px 18px; }
+.alert.on { display: block; }
+.none { color: var(--muted); }
