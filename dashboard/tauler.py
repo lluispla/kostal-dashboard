@@ -13,8 +13,12 @@ dir sempre un zero mesurat o previst: les consultes de data.py tornen 0.0
 quan l'InfluxDB no respon, i aquí això no s'ha de confondre amb «no fa sol».
 """
 
+import logging
 import os
+import time
 from datetime import timedelta
+
+import requests
 
 from config import (
     INFLUXDB_BUCKET,
@@ -30,6 +34,7 @@ from data import (
     _get_period,
     _hourly_records,
     _load_indexed_tariff,
+    _load_solar_config,
     _q,
     _resolve_cf_other,
     _strings_summary,
@@ -38,6 +43,8 @@ from data import (
     get_solar_forecast,
 )
 from scheduler import _hourly_solar_kw, _query_omie_hourly
+
+_log = logging.getLogger(__name__)
 
 # Hores que es dibuixen: la jornada i el vespre.
 HOURS = list(range(8, 23))
@@ -173,6 +180,83 @@ def _day_forecast(fc, day):
     if not points:
         return None
     return {h: points.get(h, 0.0) for h in range(24)}
+
+
+# Codi de temps de l'OMM -> (icona de la pantalla, text). Open-Meteo en dona un per dia.
+_SKY = [
+    ((0,), "sun", "Sol"),
+    ((1, 2), "partly", "Sol i núvols"),
+    ((3,), "cloud", "Núvol"),
+    ((45, 48), "fog", "Boira"),
+    ((71, 73, 75, 77, 85, 86), "snow", "Neu"),
+    ((95, 96, 99), "storm", "Tempesta"),
+    (tuple(range(51, 68)) + (80, 81, 82), "rain", "Pluja"),
+]
+_COMPASS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
+_WEATHER_TTL_S = 3600
+_WEATHER_BACKOFF_S = 600   # després d'una fallada, no insistir a Open-Meteo a cada refresc
+_weather_cache = {"ts": 0.0, "day": None, "data": None, "fail_ts": 0.0}
+
+
+def weather_tomorrow(day):
+    """Temps previst per a `day` a la planta, o None si Open-Meteo no respon.
+
+    Una crida per hora com a molt. La irradiació arriba en MJ/m² i es passa a
+    kWh/m². El vent és la velocitat màxima del dia a 10 m (no la ratxa) i la
+    direcció és d'on ve.
+    """
+    key = day.date().isoformat()
+    now_s = time.monotonic()
+    c = _weather_cache
+    if c["data"] is not None and c["day"] == key and now_s - c["ts"] < _WEATHER_TTL_S:
+        return c["data"]
+    if c["fail_ts"] and now_s - c["fail_ts"] < _WEATHER_BACKOFF_S:
+        return c["data"] if c["day"] == key else None
+    try:
+        cfg = _load_solar_config()
+        resp = requests.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": cfg["lat"],
+                "longitude": cfg["lon"],
+                "daily": "weather_code,temperature_2m_max,temperature_2m_min,"
+                         "wind_speed_10m_max,wind_direction_10m_dominant,"
+                         "shortwave_radiation_sum,relative_humidity_2m_mean",
+                "wind_speed_unit": "kmh",
+                "timezone": "Europe/Madrid",
+                "start_date": key,
+                "end_date": key,
+            },
+            timeout=15,
+        )
+        resp.raise_for_status()
+        daily = resp.json()["daily"]
+
+        def first(name):
+            values = daily.get(name) or [None]
+            return values[0]
+
+        code = first("weather_code")
+        sky, sky_text = next(((icon, text) for codes, icon, text in _SKY if code in codes), (None, None))
+        direction = first("wind_direction_10m_dominant")
+        radiation = first("shortwave_radiation_sum")
+        data = {
+            "sky": sky,
+            "sky_text": sky_text,
+            "temp_min": first("temperature_2m_min"),
+            "temp_max": first("temperature_2m_max"),
+            "wind_kmh": first("wind_speed_10m_max"),
+            "wind_from_deg": direction,
+            "wind_from": None if direction is None else _COMPASS[int((direction + 22.5) // 45) % 8],
+            "humidity_pct": first("relative_humidity_2m_mean"),
+            "radiation_kwh_m2": None if radiation is None else round(radiation / 3.6, 1),
+        }
+    except Exception:
+        _log.exception("tauler: no s'ha pogut llegir el temps de demà")
+        c["fail_ts"] = now_s
+        return c["data"] if c["day"] == key else None
+    c.update(ts=now_s, day=key, data=data, fail_ts=0.0)
+    return data
 
 
 def _day_label(d):
@@ -316,6 +400,7 @@ def get_tauler_data():
             "price_max": round(max(known_tomorrow), 2) if known_tomorrow else None,
         },
         "inverters": _inverters(inversors, sun_expected) if db_ok else [],
+        "weather": weather_tomorrow(day1),
     }
 
 

@@ -106,3 +106,12 @@ svg .in { fill: var(--bg); }
 .alert.on { display: block; }
 .none { color: var(--muted); }
 .inv .empty { font-size: 26px; color: var(--muted); }
+
+/* Temps de demà, al mig de la capçalera. Si hi ha un avís, l'avís passa al davant. */
+.mid { display: flex; align-items: center; justify-content: center; flex: 1; padding: 0 28px; min-width: 0; }
+.wx { display: flex; align-items: center; gap: 24px; font-size: 28px; white-space: nowrap; }
+.alert.on + .wx { display: none; }
+.wx .tag { font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.wx .it { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.wx .it small { font-size: 22px; font-weight: 400; color: var(--muted); }
+.wx svg { width: 38px; height: 38px; flex: none; }

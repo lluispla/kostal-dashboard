@@ -171,6 +171,80 @@
     $('updated').textContent = 'dades de les ' + data.generated_at.slice(11, 16);
   }
 
+  /* Icones de la capçalera, dibuixades amb traç: 48×48. */
+  function icon(build) {
+    var svg = svgEl('svg', { viewBox: '0 0 48 48', fill: 'none', 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    build(svg);
+    return svg;
+  }
+  var CLOUD = 'M14 36h20a8 8 0 0 0 1-15.9A11 11 0 0 0 14 22a7 7 0 0 0 0 14z';
+  function sun(svg, cx, cy, r) {
+    svg.append(svgEl('circle', { cx: cx, cy: cy, r: r, stroke: css('--sun') }));
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4, c = Math.cos(a), sn = Math.sin(a);
+      svg.append(svgEl('line', { x1: cx + c * (r + 4), y1: cy + sn * (r + 4), x2: cx + c * (r + 8), y2: cy + sn * (r + 8), stroke: css('--sun') }));
+    }
+  }
+  function drops(svg, n, color, dash) {
+    for (var i = 0; i < n; i++) {
+      var x = 17 + i * 7;
+      svg.append(svgEl('line', { x1: x, y1: 40, x2: x - (dash ? 0 : 2), y2: dash ? 40.1 : 45, stroke: color }));
+    }
+  }
+  var SKY = {
+    sun: function (g) { sun(g, 24, 24, 8); },
+    partly: function (g) { sun(g, 17, 15, 5); g.append(svgEl('path', { d: CLOUD, stroke: css('--ink'), fill: css('--bg') })); },
+    cloud: function (g) { g.append(svgEl('path', { d: CLOUD, stroke: css('--ink') })); },
+    fog: function (g) {
+      [16, 24, 32, 40].forEach(function (y) { g.append(svgEl('line', { x1: 8, y1: y, x2: 40, y2: y, stroke: css('--muted') })); });
+    },
+    rain: function (g) { g.append(svgEl('path', { d: CLOUD, stroke: css('--ink'), transform: 'translate(0 -6)' })); drops(g, 3, css('--ink'), false); },
+    snow: function (g) { g.append(svgEl('path', { d: CLOUD, stroke: css('--ink'), transform: 'translate(0 -6)' })); drops(g, 3, css('--ink'), true); },
+    storm: function (g) {
+      g.append(svgEl('path', { d: CLOUD, stroke: css('--ink'), transform: 'translate(0 -6)' }));
+      g.append(svgEl('path', { d: 'M25 32l-5 7h6l-3 7', stroke: css('--sun') }));
+    }
+  };
+
+  function wxItem(svg, main, small) {
+    var it = document.createElement('span');
+    it.className = 'it';
+    if (svg) it.append(svg);
+    it.append(main);
+    if (small) { var s = document.createElement('small'); s.textContent = small; it.append(s); }
+    return it;
+  }
+
+  /* Temps de demà a la capçalera: cel i temperatura, vent (la lletra diu d'on ve),
+     humitat i irradiació. Cada dada surt només si hi és. Hi ha poc lloc: sense rètols. */
+  function renderWeather() {
+    var box = $('wx'), w = data.weather;
+    box.textContent = '';
+    if (!w) return;
+    var tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = 'Demà';
+    box.append(tag);
+    if (w.temp_min != null && w.temp_max != null) {
+      box.append(wxItem(SKY[w.sky] ? icon(SKY[w.sky]) : null, Math.round(w.temp_min) + '° / ' + Math.round(w.temp_max) + '°'));
+    }
+    if (w.wind_kmh != null) {
+      // La fletxa assenyala cap on bufa; el text diu d'on ve.
+      var arrow = icon(function (g) {
+        var grp = svgEl('g', { stroke: css('--ink'), transform: 'rotate(' + ((w.wind_from_deg || 0) + 180) + ' 24 24)' });
+        grp.append(svgEl('path', { d: 'M24 40V9M14 19l10-10 10 10' }));
+        g.append(grp);
+      });
+      box.append(wxItem(w.wind_from_deg == null ? null : arrow, Math.round(w.wind_kmh) + ' km/h', w.wind_from || ''));
+    }
+    if (w.humidity_pct != null) {
+      box.append(wxItem(icon(function (g) { g.append(svgEl('path', { d: 'M24 6c7 9 11 15 11 21a11 11 0 0 1-22 0c0-6 4-12 11-21z', stroke: css('--ink') })); }), Math.round(w.humidity_pct) + ' %'));
+    }
+    if (w.radiation_kwh_m2 != null) {
+      box.append(wxItem(icon(function (g) { sun(g, 24, 24, 6); }), ca(w.radiation_kwh_m2, 1), 'kWh/m²'));
+    }
+  }
+
   function renderAlert() {
     var el = $('alert'), msg = '';
     if (failing) {
@@ -189,7 +263,7 @@
   function render() {
     if (data) {
       try {
-        renderText(); drawDay(); drawTomorrow();
+        renderText(); renderWeather(); drawDay(); drawTomorrow();
       } catch (e) {
         console.error('tauler: error pintant la pantalla', e);
         $('alert').textContent = 'Error de la pantalla: ' + (e && e.message ? e.message : e);
