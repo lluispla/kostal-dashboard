@@ -9,7 +9,6 @@
   --line:      #1d4a82;
   --ink:       #ffffff;
   --muted:     #a9bbd3;
-  --blue:      #3d8bfd;
   --stripe-b:  #0c4da2;
   --stripe-r:  #e63946;
   --cheap:     #3ecf6a;
@@ -79,15 +78,12 @@ svg .in { fill: var(--bg); }
 .kpi .k { font-size: 24px; color: var(--muted); }
 .kpi.sun .v { color: var(--sun); }
 .kpi.out .v { color: var(--cheap); }
-.share { font-size: 24px; color: var(--muted); border-top: 2px solid var(--line); padding-top: 12px; }
-.share strong { color: var(--ink); font-weight: 600; }
 
 .tomorrow { display: grid; grid-template-rows: auto auto auto auto; gap: 8px; align-content: space-between; }
 .tomorrow header { display: flex; justify-content: space-between; align-items: baseline; }
 .tomorrow header b { font-family: var(--display); font-weight: 700; font-size: 34px; color: var(--sun); }
 .tomorrow .big { font-family: var(--display); font-weight: 700; font-size: 56px; line-height: 1; white-space: nowrap; }
 .tomorrow .note { font-size: 24px; line-height: 1.25; color: var(--muted); }
-.tomorrow .note strong { color: var(--dear); font-weight: 600; }
 
 .inv { display: grid; gap: 8px; }
 .row { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 16px; font-size: 26px; line-height: 1.2; }
@@ -103,11 +99,10 @@ svg .in { fill: var(--bg); }
 
 /* Peu */
 .foot { display: flex; align-items: center; justify-content: space-between; padding: 0 48px; border-top: 2px solid var(--line); font-size: 26px; color: var(--muted); }
-.foot strong { color: var(--ink); font-weight: 600; }
-.foot .cheap { color: var(--cheap); } .foot .dear { color: var(--dear); }
 .foot .src { font-size: 20px; }
 
 /* Avís quan les dades són velles o el servidor no respon */
 .alert { display: none; font-size: 28px; font-weight: 600; color: var(--bg); background: var(--mid); border-radius: 8px; padding: 4px 18px; }
 .alert.on { display: block; }
 .none { color: var(--muted); }
+.inv .empty { font-size: 26px; color: var(--muted); }

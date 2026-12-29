@@ -1,16 +1,19 @@
-/* Pantalla de la paret del taller: pinta /api/tauler i el torna a demanar cada minut.
-   Les hores venen segellades per l'inici: la barra de les 17 h és de 17:00 a 18:00. */
+/* Pantalla de la paret del taller: demana /api/tauler en carregar i cada minut, i el pinta.
+   Les hores venen segellades per l'inici: la barra de les 17 h és de 17:00 a 18:00.
+   Un null vol dir «no se sap» i es pinta com a «—»; mai com a zero. */
 (function () {
   'use strict';
 
   var REFRESH_MS = 60000;
-  var data = window.TAULER;
-  var lastOk = Date.now();
+  var FETCH_TIMEOUT_MS = 30000;
+  var data = null;        // l'última resposta bona
+  var lastOk = null;      // quan va arribar (ms), o null si encara no n'ha arribat cap
   var failing = false;
 
   var $ = function (id) { return document.getElementById(id); };
   var css = function (n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
   var ca = function (v, d) { return v.toFixed(d).replace('.', ','); };
+  var hhmm = function (d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
   var LEVEL = { cheap: '--cheap', mid: '--mid', dear: '--dear' };
 
   function svgEl(tag, attrs, text) {
@@ -63,18 +66,19 @@
     });
     svg.append(svgEl('line', { x1: L, x2: R, y1: B, y2: B, stroke: css('--line'), 'stroke-width': 2 }));
     if (!prices.length) {
-      svg.append(svgEl('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', 'font-size': 30 }, "Encara no hi ha els preus d'avui"));
+      svg.append(svgEl('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', 'font-size': 30 }, "Sense els preus d'avui"));
     }
 
     // Sol: el mesurat (línia plena) fins ara i la previsió (puntejada) per a la resta.
     var inDay = data.now_hour >= hours[0] && data.now_hour <= hours[hours.length - 1] + 1;
     var real = t.sun_real.slice(), fcst = t.sun_forecast.slice();
-    if (inDay && data.now.sun_kw != null) {
+    var nowPoint = inDay && data.now.sun_kw != null;
+    if (nowPoint) {
       real.push([data.now_hour, data.now.sun_kw]);
-      fcst.unshift([data.now_hour, data.now.sun_kw]);
+      if (fcst.length) fcst.unshift([data.now_hour, data.now.sun_kw]);
     }
     var pts = function (a) { return a.map(function (p) { return x(p[0]).toFixed(1) + ',' + ys(p[1]).toFixed(1); }).join(' '); };
-    var all = real.concat(fcst.slice(inDay ? 1 : 0));
+    var all = real.concat(fcst.slice(nowPoint ? 1 : 0));
     if (all.length > 1) {
       svg.append(svgEl('polygon', { points: x(all[0][0]) + ',' + B + ' ' + pts(all) + ' ' + x(all[all.length - 1][0]) + ',' + B, fill: css('--sun'), opacity: 0.13 }));
     }
@@ -98,6 +102,7 @@
   function drawTomorrow() {
     var svg = $('tom'), tm = data.tomorrow;
     svg.textContent = '';
+    if (!tm.sun_kw) return;   // sense previsió no es dibuixa cap barra
     var W = svg.clientWidth || 540, H = svg.clientHeight || 112;
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     var T = 26, B = H - 30, bw = W / tm.sun_hours.length;
@@ -117,7 +122,9 @@
     $('date').textContent = data.date_label;
 
     figure($('now-sun'), n.sun_kw, 'kW', 1);
+    $('now-sun-k').textContent = n.sun_partial ? 'fa el sol (parcial)' : 'fa el sol';
     figure($('now-use'), n.use_kw, 'kW', 1);
+    $('now-use-k').textContent = n.use_estimated ? 'gastem (estimat)' : 'gastem';
     figure($('now-grid'), n.grid_kw == null ? null : Math.abs(n.grid_kw), 'kW', 1);
     var selling = n.grid_kw != null && n.grid_kw < 0;
     $('now-grid-k').textContent = n.grid_kw == null ? 'xarxa' : (selling ? 'sobren' : 'de la xarxa');
@@ -129,32 +136,31 @@
 
     $('tom-label').textContent = 'Demà, ' + tm.label;
     $('tom-kwh').textContent = tm.sun_kwh == null ? '' : ca(tm.sun_kwh, 0) + ' kWh de sol';
-    $('tom-big').textContent = tm.strong_from == null ? 'Poc sol' : 'Sol fort de ' + tm.strong_from + ' a ' + tm.strong_to + ' h';
-    var note = $('tom-note');
-    note.textContent = '';
-    if (tm.price_published) {
-      note.append('Xarxa de ' + ca(tm.price_min, 2) + ' a ' + ca(tm.price_max, 2) + ' €/kWh.');
-    } else {
-      note.append('El preu de demà surt cap a les 13 h.');
-    }
+    $('tom-big').textContent = !tm.sun_kw ? 'Sense previsió de sol'
+      : tm.strong_from == null ? 'Poc sol'
+      : 'Sol fort de ' + tm.strong_from + ' a ' + tm.strong_to + ' h';
+    var note = '';
+    if (tm.price_published) note = 'Xarxa de ' + ca(tm.price_min, 2) + ' a ' + ca(tm.price_max, 2) + ' €/kWh.';
+    else if (!data.db_ok) note = '';
+    else if (data.now_hour < 14) note = 'El preu de demà surt cap a les 13 h.';
+    else note = 'Encara no hi ha el preu de demà.';
+    $('tom-note').textContent = note;
 
     var box = $('inv');
     box.textContent = '';
+    if (!data.inverters.length) {
+      var none = document.createElement('div');
+      none.className = 'empty';
+      none.textContent = 'Sense dades dels inversors';
+      box.append(none);
+    }
     data.inverters.forEach(function (iv) {
-      // Apagat de nit és normal; només s'avisa d'un inversor sense connexió o d'una string amb problemes.
-      var warn = iv.offline || iv.strings_bad > 0;
       var row = document.createElement('div');
-      row.className = 'row' + (warn ? ' warn' : iv.ok ? '' : ' off');
+      row.className = 'row' + (iv.level === 'ok' ? '' : ' ' + iv.level);
       var dot = document.createElement('i'); dot.className = 'dot';
       var name = document.createElement('div'); name.className = 'name'; name.textContent = iv.name;
       var sub = document.createElement('small');
-      var note = (iv.strings_note || 'amb problemes').toLowerCase();
-      // «desconnectada» → «desconnectades» quan n'hi ha més d'una
-      if (iv.strings_bad > 1 && /a$/.test(note)) note = note.slice(0, -1) + 'es';
-      var strings = iv.strings_bad > 0
-        ? iv.strings_bad + (iv.strings_bad === 1 ? ' string ' : ' strings ') + note
-        : iv.strings_ok + ' strings bé';
-      sub.textContent = (iv.text || 'Sense dades') + (iv.strings_total ? ' · ' + strings : '');
+      sub.textContent = (iv.text || 'Sense dades') + (iv.strings_problem ? ' · ' + iv.strings_problem : '');
       name.append(sub);
       var val = document.createElement('div'); val.className = 'val';
       val.textContent = iv.power_kw == null ? '—' : ca(iv.power_kw, 1) + ' kW';
@@ -168,31 +174,57 @@
   function renderAlert() {
     var el = $('alert'), msg = '';
     if (failing) {
-      var d = new Date(lastOk);
-      msg = 'Sense connexió amb el tauler des de les ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-    } else if (data.stale) {
+      msg = lastOk == null ? 'Sense connexió amb el tauler' : 'Sense connexió amb el tauler des de les ' + hhmm(new Date(lastOk));
+    } else if (data && !data.db_ok) {
+      msg = 'La base de dades del tauler no respon';
+    } else if (data && data.stale) {
       msg = data.age_min == null ? 'Sense lectures del comptador' : 'Lectures de fa ' + Math.round(data.age_min) + ' min';
     }
     el.textContent = msg;
     el.className = 'alert' + (msg ? ' on' : '');
   }
 
-  function render() { renderText(); drawDay(); drawTomorrow(); renderAlert(); }
+  /* Pinta el que hi ha. Un error aquí és del codi de la pantalla, no de la
+     connexió: es diu com a tal i no es disfressa de «sense connexió». */
+  function render() {
+    if (data) {
+      try {
+        renderText(); drawDay(); drawTomorrow();
+      } catch (e) {
+        console.error('tauler: error pintant la pantalla', e);
+        $('alert').textContent = 'Error de la pantalla: ' + (e && e.message ? e.message : e);
+        $('alert').className = 'alert on';
+        return;
+      }
+    }
+    renderAlert();
+  }
 
   function clock() {
-    var d = new Date();
-    $('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    $('clock').textContent = hhmm(new Date());
+    // Xarxa de seguretat: si fa tres voltes que no arriba res de bo, s'avisa
+    // encara que cap crida hagi acabat fallant (servidor penjat).
+    if (!failing && lastOk != null && Date.now() - lastOk > 3 * REFRESH_MS) { failing = true; renderAlert(); }
   }
 
   function refresh() {
-    fetch('/api/tauler', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, FETCH_TIMEOUT_MS);
+    fetch('/api/tauler', { cache: 'no-store', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (fresh) {
+        clearTimeout(timer);
         // Codi nou al servidor: es recarrega la pàgina sencera.
-        if (data.build && fresh.build && fresh.build !== data.build) { location.reload(); return; }
-        data = fresh; lastOk = Date.now(); failing = false; render();
+        if (data && data.build && fresh.build && fresh.build !== data.build) { location.reload(); return null; }
+        data = fresh; lastOk = Date.now(); failing = false;
+        return true;
+      }, function (e) {
+        clearTimeout(timer);
+        console.error('tauler: /api/tauler no respon', e);
+        failing = true;
+        return true;
       })
-      .catch(function () { failing = true; renderAlert(); });
+      .then(function (go) { if (go) render(); });
   }
 
   // Escala l'escenari de 1920×1080 a la finestra.
@@ -207,6 +239,6 @@
   fit(); clock();
   setInterval(clock, 5000);
   setInterval(refresh, REFRESH_MS);
-  // Es dibuixa quan les lletres ja hi són, perquè els gràfics agafin la mida real del requadre.
-  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(render);
+  // La primera crida, quan les lletres ja hi són: els gràfics agafen la mida real del requadre.
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(refresh, refresh);
 })();

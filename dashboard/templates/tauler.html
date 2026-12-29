@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/tauler.css') }}">
 </head>
 <body>
-{# Pantalla de la paret del taller. Tot el contingut el pinta static/js/tauler.js
-   a partir de /api/tauler; aquí només hi ha l'esquelet. #}
+{# Pantalla de la paret del taller. Aquí només hi ha l'esquelet: static/js/tauler.js
+   demana /api/tauler en carregar i cada minut, i pinta tot el contingut. #}
 <div id="fit">
 <div id="stage">
 
@@ -58,8 +58,8 @@
       <section class="panel now">
         <div class="label">Ara mateix</div>
         <div class="kpis">
-          <div class="kpi sun"><div class="v" id="now-sun"></div><div class="k">fa el sol</div></div>
-          <div class="kpi"><div class="v" id="now-use"></div><div class="k">gastem</div></div>
+          <div class="kpi sun"><div class="v" id="now-sun"></div><div class="k" id="now-sun-k">fa el sol</div></div>
+          <div class="kpi"><div class="v" id="now-use"></div><div class="k" id="now-use-k">gastem</div></div>
           <div class="kpi" id="now-grid-box"><div class="v" id="now-grid"></div><div class="k" id="now-grid-k"></div></div>
         </div>
       </section>
@@ -85,7 +85,6 @@
 
 </div>
 </div>
-<script>window.TAULER = {{ d|tojson }};</script>
 <script src="{{ url_for('static', filename='js/tauler.js') }}"></script>
 </body>
 </html>

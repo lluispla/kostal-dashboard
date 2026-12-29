@@ -577,7 +577,10 @@ def api_pla_hivern():
 
 @app.route("/tauler")
 def tauler():
-    return render_template("tauler.html", d=get_tauler_data())
+    # Només l'esquelet: les dades les demana la pàgina a /api/tauler. Així el
+    # quiosc sempre carrega una pàgina que es pot recuperar sola, encara que
+    # l'InfluxDB no respongui en el moment d'engegar.
+    return render_template("tauler.html")
 
 
 @app.route("/api/tauler")
